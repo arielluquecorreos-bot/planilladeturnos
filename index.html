@@ -1,0 +1,3410 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planilla de Turnos — D.G.C.O.G.J.</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root {
+  --bg:#f0f2f5; --surface:#fff; --surface2:#f8f9fa; --border:#dee2e6;
+  --primary:#1a4f8a; --primary-l:#2563b0; --primary-bg:#e8f0fb;
+  --accent:#e67e22; --accent-bg:#fef3e8;
+  --success:#27ae60; --danger:#e74c3c;
+  --text:#1a1d23; --text2:#5a6275; --text3:#9ba3b5;
+  --shadow:0 2px 8px rgba(0,0,0,0.08);
+  --r:10px; --rs:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+
+header{background:var(--primary);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+header h1{font-size:15px;font-weight:700}
+header p{font-size:11px;opacity:.7}
+.hbadge{margin-left:auto;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:3px 12px;font-size:11px;font-weight:600;white-space:nowrap}
+
+.layout{display:flex;flex:1;overflow:hidden;position:relative}
+.left{width:240px;min-width:200px;flex-shrink:0;overflow-y:auto;border-right:2px solid var(--border);background:var(--bg);transition:width .25s,min-width .25s,opacity .2s;position:relative}
+.left.collapsed{width:0!important;min-width:0!important;overflow:hidden;opacity:0;border-right:none}
+.right{flex:1;display:flex;flex-direction:column;overflow:hidden;background:#fff}
+/* toggle panel button */
+.toggle-panel-btn{position:fixed;bottom:16px;right:16px;z-index:50;background:var(--primary);color:#fff;border:none;border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,0.25);display:flex;align-items:center;justify-content:center;transition:background .15s}
+.toggle-panel-btn:hover{background:var(--primary-l)}
+/* col resize handle */
+.grilla th{position:relative}
+.col-resizer{position:absolute;right:0;top:0;width:5px;height:100%;cursor:col-resize;background:transparent;z-index:1}
+.col-resizer:hover,.col-resizer.resizing{background:rgba(255,255,255,0.4)}
+
+.lsec{padding:10px 12px;border-bottom:1px solid var(--border)}
+.stitle{font-size:10px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px;display:flex;align-items:center;gap:5px}
+
+label{font-size:10px;font-weight:600;color:var(--text2);display:block;margin-bottom:2px}
+input,select{width:100%;padding:5px 7px;border:1.5px solid var(--border);border-radius:var(--rs);font-size:11px;color:var(--text);background:var(--surface);font-family:inherit;transition:border-color .15s}
+input:focus,select:focus{outline:none;border-color:var(--primary)}
+.frow{display:flex;gap:6px}
+.fg{flex:1;min-width:0}
+
+.btn{padding:5px 10px;border-radius:var(--rs);font-size:11px;font-weight:600;cursor:pointer;border:none;display:inline-flex;align-items:center;gap:4px;transition:all .15s;white-space:nowrap}
+.bp{background:var(--primary);color:#fff}.bp:hover{background:var(--primary-l)}
+.ba{background:var(--accent);color:#fff}.ba:hover{background:#d35400}
+.bs{background:var(--success);color:#fff}.bs:hover{background:#229954}
+.bd{background:var(--danger);color:#fff}.bd:hover{background:#c0392b}
+.bo{background:transparent;color:var(--primary);border:1.5px solid var(--primary)}.bo:hover{background:var(--primary-bg)}
+.bg_{background:var(--surface2);color:var(--text);border:1px solid var(--border)}.bg_:hover{background:var(--border)}
+.bw{background:#fff8e8;color:#9a5000;border:1px solid #f0d080}.bw:hover{background:#fdedb8}
+.btn-sm{padding:3px 7px;font-size:10px}
+.btn-xs{padding:2px 5px;font-size:9px}
+
+.obj-item{border:1.5px solid var(--border);border-radius:var(--rs);padding:6px 8px;margin-bottom:5px;background:var(--surface2)}
+.obj-item.off{opacity:.42}
+.obj-head{display:flex;align-items:center;gap:5px}
+.obj-nombre{font-weight:700;font-size:11px;color:var(--primary);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tipo-badge{font-size:8px;font-weight:700;padding:1px 5px;border-radius:20px;background:var(--primary-bg);color:var(--primary)}
+.toggle{width:30px;height:16px;background:var(--border);border-radius:20px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.toggle.on{background:var(--success)}
+.toggle::after{content:'';position:absolute;width:12px;height:12px;background:#fff;border-radius:50%;top:2px;left:2px;transition:left .2s}
+.toggle.on::after{left:16px}
+
+.grilla-topbar{background:var(--primary);color:#fff;padding:7px 12px;display:flex;align-items:center;gap:8px;flex-shrink:0}
+.grilla-topbar h2{font-size:12px;font-weight:700;flex:1}
+.grilla-hint{background:#fffbf0;border-bottom:1px solid #f0dfa0;padding:4px 12px;font-size:10px;color:#7a5800;flex-shrink:0}
+.conflict-banner{display:none;background:#fff0f0;border-bottom:2px solid var(--danger);padding:4px 12px;font-size:10px;color:var(--danger);flex-shrink:0;font-weight:700}
+.conflict-banner.visible{display:block}
+.gwrap{flex:1;overflow:auto}
+
+/* BARRA CONTROLES */
+.ctrl-bar{background:#f0f4fa;border-bottom:2px solid var(--border);padding:5px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0}
+.ctrl-group{display:flex;align-items:center;gap:4px}
+.ctrl-lbl{font-size:10px;font-weight:700;color:var(--text2);white-space:nowrap}
+.ctrl-val{font-size:11px;font-weight:700;color:var(--primary);min-width:24px;text-align:center}
+.ctrl-sep{width:1px;height:20px;background:var(--border);margin:0 2px}
+.cbtn{padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--primary);transition:all .15s}
+.cbtn:hover{background:var(--primary-bg);border-color:var(--primary)}
+.cbtn.active{background:var(--primary);color:#fff}
+.bp-sm{background:var(--primary);color:#fff;border-color:var(--primary)}
+.bp-sm:hover{background:var(--primary-l)}
+.etq-chip{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:2px 8px;font-size:10px;font-weight:700;color:#fff;cursor:default}
+.etq-x{cursor:pointer;opacity:.8;font-size:11px}.etq-x:hover{opacity:1}
+
+table.grilla{border-collapse:collapse;font-size:var(--gfont,12px);background:#fff;min-width:100%}
+.grilla th{background:var(--primary);color:#fff;padding:6px 4px;text-align:center;font-size:calc(var(--gfont,12px) - 1px);font-weight:700;white-space:nowrap;position:sticky;top:0;z-index:2;border:var(--gborde,1px) solid #0f3260;min-width:var(--gancho,90px)}
+.grilla th.sth{background:#0f3260;position:sticky;left:0;z-index:3;min-width:58px}
+.grilla td{padding:0;border:var(--gborde,1px) solid #bbc4d0;vertical-align:top;min-width:var(--gancho,90px)}
+.grilla td.dcel{background:#e8eef8;position:sticky;left:0;z-index:1;text-align:left;padding:4px 7px;min-width:58px;border-right:3px solid var(--primary);vertical-align:middle}
+.dn{font-weight:800;font-size:calc(var(--gfont,12px));color:var(--primary)}
+.dd{font-size:calc(var(--gfont,12px) - 2px);color:var(--text2)}
+.grilla tr.finde td{background:#fff4e8}
+.grilla tr.finde td.dcel{background:#fde8cc}
+.grilla tr.finde .dn{color:var(--accent)}
+.grilla tbody tr:hover td{background:#eef3ff}
+.grilla tbody tr:hover td.dcel{background:#e8eef8}
+
+.celda-wrap{
+  display:flex;flex-direction:column;
+  width:100%;min-height:44px;height:100%;
+}
+.celda-horario{
+  width:100%;border:none;
+  background:#e8f0fb;
+  text-align:center;
+  font-size:9px;font-weight:600;color:#7090c0;
+  padding:3px 4px 2px;font-family:inherit;
+  border-bottom:1px solid #c8d8f0;
+  line-height:1.2;flex-shrink:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  cursor:text;outline:none;
+}
+.celda-horario:focus{background:#d8e8ff;color:#1a4f8a}
+/* nombre: div contenteditable, centrado vertical y horizontal */
+.celda-nombre{
+  flex:1;
+  min-height:28px;
+  display:flex;
+  align-items:center;
+  justify-content:var(--galin-flex,center);
+  text-align:var(--galin,center);
+  font-size:var(--gfont,12px);font-weight:800;color:#0d2244;
+  padding:4px 4px;font-family:inherit;
+  line-height:1.45;letter-spacing:0.2px;
+  word-break:break-word;white-space:pre-wrap;
+  cursor:text;outline:none;
+  border-radius:2px;
+}
+.celda-nombre:focus{background:#fffbea}
+.celda-nombre.manual{color:#0d2244}
+.celda-nombre.vacia{color:#b0b8c8;font-weight:500;font-size:calc(var(--gfont,12px) - 1px)}
+.celda-nombre.conflict{color:var(--danger)!important;background:#ffe0e0!important;font-weight:800}
+.celda-nombre.especial{font-weight:900}
+.celda-nombre.ausente{color:var(--danger)!important;background:#ffe8e8!important;font-weight:800!important}
+
+.grilla td.tiene-dato{background:#edf3ff}
+.grilla td.es-conflict{background:#ffe0e0 !important;border-color:#f09090 !important}
+.grilla tr.finde td.tiene-dato{background:#fff0e0}
+
+.moverlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:center;justify-content:center}
+.moverlay.open{display:flex}
+.modal{background:#fff;border-radius:var(--r);padding:18px;width:92%;max-width:500px;box-shadow:0 4px 20px rgba(0,0,0,.18);max-height:92vh;overflow-y:auto}
+.mtitle{font-size:14px;font-weight:700;color:var(--primary);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.mactions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+
+.ppicker{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.pbtn{padding:3px 8px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:var(--surface);color:var(--text);transition:all .15s}
+.pbtn:hover{border-color:var(--primary);color:var(--primary)}
+.pbtn.sel{background:var(--primary);color:#fff;border-color:var(--primary)}
+.plist{display:flex;flex-wrap:wrap;gap:5px;min-height:30px;padding:5px;border:1px dashed var(--border);border-radius:var(--rs);background:var(--surface)}
+.pchip{background:var(--primary);color:#fff;border-radius:20px;padding:3px 8px;font-size:11px;font-weight:600;display:flex;align-items:center;gap:4px;cursor:grab;user-select:none}
+.pchip.a{background:var(--accent)}
+.cx{cursor:pointer;opacity:.7;font-size:12px}.cx:hover{opacity:1}
+.ibox{background:var(--primary-bg);border:1px solid #b8d0f0;border-radius:var(--rs);padding:6px 10px;font-size:11px;color:var(--primary);margin-bottom:8px}
+.pres{font-size:10px;color:var(--text3);margin-top:3px}
+
+@media(max-width:700px){
+  .layout{flex-direction:column;overflow:auto}
+  .left{width:100%;border-right:none;border-bottom:2px solid var(--border)}
+  .right{height:55vh}
+}
+
+/* ══ MAIN TABS ══ */
+.main-tabs{display:flex;background:var(--surface);border-bottom:2px solid var(--border);padding:0 16px;align-items:center;gap:0;flex-shrink:0}
+.main-tab{padding:10px 18px;font-size:13px;font-weight:600;color:var(--text2);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .15s;white-space:nowrap}
+.main-tab:hover{color:var(--primary)}
+.main-tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.main-panel{display:none;flex:1;overflow:hidden}
+.main-panel.active{display:flex;flex-direction:column}
+.ausentes-badge{background:var(--danger);color:#fff;border-radius:20px;padding:2px 10px;font-size:11px;font-weight:700;margin-left:8px}
+
+/* ══ DISPONIBILIDAD ══ */
+.disp-layout{display:flex;flex-direction:column;flex:1;overflow:hidden;gap:0}
+.disp-toolbar{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 16px;flex-shrink:0}
+.disp-filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:flex-end}
+.disp-filters .fg{min-width:120px;max-width:180px}
+.disp-content{display:flex;flex:1;overflow:hidden;gap:0}
+.disp-cal-wrap{width:320px;flex-shrink:0;border-right:1px solid var(--border);padding:14px;overflow-y:auto;background:var(--surface)}
+.disp-cal-header{display:flex;align-items:center;gap:8px;margin-bottom:12px;justify-content:center}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-day-head{text-align:center;font-size:10px;font-weight:700;color:var(--text3);padding:3px 0}
+.cal-day{min-height:34px;border-radius:5px;padding:2px 3px;font-size:11px;cursor:pointer;position:relative;border:1px solid transparent;transition:all .15s}
+.cal-day:hover{border-color:var(--primary);background:var(--primary-bg)}
+.cal-day.hoy{border-color:var(--primary);background:var(--primary-bg);font-weight:700}
+.cal-day.otro-mes{opacity:.35}
+.cal-day-num{font-size:11px;font-weight:600;color:var(--text)}
+.cal-dots{display:flex;gap:2px;flex-wrap:wrap;margin-top:1px}
+.cal-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.cal-dot.aus{background:var(--danger)}
+.cal-dot.disp{background:var(--success)}
+.cal-leyenda{display:flex;gap:14px;margin-top:8px;font-size:10px;color:var(--text2)}
+.cal-leyenda span{display:flex;align-items:center;gap:4px}
+
+.disp-lista-wrap{flex:1;overflow-y:auto;padding:14px;background:var(--surface2)}
+.disp-item{border-radius:var(--rs);padding:10px 12px;margin-bottom:7px;border-left:4px solid;background:var(--surface)}
+.disp-item.aus{border-left-color:var(--danger);background:#fff8f8}
+.disp-item.disp-ex{border-left-color:var(--success);background:#f8fff8}
+.disp-item-head{display:flex;align-items:center;gap:8px;margin-bottom:3px}
+.disp-emp{font-weight:700;font-size:13px;color:var(--text);flex:1}
+.disp-tipo{font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px}
+.disp-tipo.aus{background:#ffe0e0;color:var(--danger)}
+.disp-tipo.disp-ex{background:#e0ffe0;color:var(--success)}
+.disp-fecha{font-size:11px;color:var(--text2)}
+.disp-motivo{font-size:11px;color:var(--text3);margin-top:2px;font-style:italic}
+
+.disp-consulta{background:var(--surface);border-top:2px solid var(--border);padding:12px 16px;flex-shrink:0}
+
+
+/* Row resize handle */
+.grilla tr{position:relative}
+.row-resizer{position:absolute;bottom:0;left:0;width:100%;height:5px;cursor:row-resize;background:transparent;z-index:2}
+.row-resizer:hover,.row-resizer.resizing{background:rgba(26,79,138,0.25)}
+.grilla td.dcel{position:relative}
+
+/* AVISO AUSENCIA EN PLANILLA */
+.celda-nombre.ausente{color:var(--danger)!important;background:#ffe8e8!important;font-weight:800!important}
+.ausente-tip{font-size:9px;color:var(--danger);font-weight:700;display:block;line-height:1.2}
+
+
+.ctrl-bar.collapsed{padding:0;height:0;overflow:hidden;border:none}
+.ctrl-bar-show{background:var(--surface2);border-bottom:1px solid var(--border);padding:3px 12px;font-size:10px;color:var(--text2);cursor:pointer;display:none;align-items:center;gap:6px;flex-shrink:0}
+.ctrl-bar-show.visible{display:flex}
+.ctrl-bar-show:hover{background:var(--primary-bg);color:var(--primary)}
+/* Placeholder for contenteditable */
+.cn-placeholder{color:#b0b8c8;font-weight:400;font-size:calc(var(--gfont,12px) - 1px);pointer-events:none;user-select:none}
+.celda-nombre:focus .cn-placeholder{display:none}
+
+/* Modo foco: oculta barras de info */
+#infoBars.oculto{display:none}
+.ctrl-bar.oculto{display:none}
+.ctrl-bar-show.oculto-show{display:flex!important}
+/* Mini popup ausentes */
+.ausentes-popup{
+  position:fixed;top:80px;left:50%;transform:translateX(-50%);
+  background:#fff;border-radius:var(--r);
+  box-shadow:0 6px 24px rgba(0,0,0,0.18);
+  padding:16px 20px;z-index:200;
+  min-width:260px;max-width:400px;
+  border-top:4px solid var(--danger);
+}
+.ausentes-popup h4{font-size:13px;font-weight:700;color:var(--danger);margin-bottom:10px}
+.ausentes-popup-item{padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;color:var(--text)}
+.ausentes-popup-item:last-child{border-bottom:none}
+.ausentes-popup-close{position:absolute;top:8px;right:12px;cursor:pointer;font-size:16px;color:var(--text3)}
+.ausentes-popup-close:hover{color:var(--text)}
+
+
+.autosave-ok{color:#7fe0a0!important;opacity:1!important}
+.autosave-saving{color:#ffe080!important;opacity:1!important}
+
+
+/* DISP SUB-TABS */
+.disp-subtab{padding:5px 12px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:var(--surface);color:var(--text2);transition:all .15s}
+.disp-subtab:hover{border-color:var(--primary);color:var(--primary)}
+.disp-subtab.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.disp-subpanel{display:none;flex-direction:column}
+.disp-subpanel.active{display:flex}
+.disp-layout{display:flex;flex-direction:column;flex:1;overflow:hidden}
+
+</style>
+</head>
+<body>
+
+<header>
+  <div><h1>📋 Sistema de Gestión de Turnos</h1><p>D.G.C.O.G.J. · Distrito Judicial N°5 · Rafaela</p></div>
+  <div style="margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+    <!-- Selector rápido de planilla -->
+    <div style="display:flex;align-items:center;gap:5px">
+      <span style="font-size:10px;color:rgba(255,255,255,0.7)">Planilla:</span>
+      <select id="selectorPlanilla" onchange="cambiarPlanillaRapido(this.value)"
+        style="padding:3px 8px;font-size:11px;border-radius:6px;border:1px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.15);color:#fff;max-width:180px">
+        <option value="">— Elegir —</option>
+      </select>
+    </div>
+    <div class="ausentes-badge" id="ausentesBadge" style="display:none;cursor:pointer" onclick="mostrarAusentesHoy()" title="Ver quiénes están ausentes hoy"></div>
+    <div class="hbadge" id="hperiodo">Sin quincena</div>
+  </div>
+</header>
+
+<!-- TABS PRINCIPALES -->
+<div class="main-tabs">
+  <div class="main-tab active" id="mtab-planilla" onclick="showMainTab('planilla')">📋 Planilla de Turnos</div>
+  <div class="main-tab" id="mtab-disp" onclick="showMainTab('disp')">👥 Disponibilidad</div>
+  <div class="main-tab" id="mtab-hist" onclick="showMainTab('hist')">📂 Historial</div>
+</div>
+
+<!-- PANEL PLANILLA -->
+<div class="main-panel active" id="mpanel-planilla">
+<div class="layout" id="layoutPlanilla">
+
+<!-- Botón flotante toggle panel -->
+<button class="toggle-panel-btn" id="togglePanelBtn" onclick="togglePanel()" title="Mostrar/ocultar panel">☰</button>
+
+<div class="left" id="leftPanel">
+  <div class="lsec">
+    <div class="stitle">📆 Período</div>
+    <div class="frow" style="margin-bottom:4px">
+      <div class="fg"><label>Inicio</label><input type="date" id="fini" onchange="onPeriodo()"></div>
+      <div class="fg"><label>Fin</label><input type="date" id="ffin" onchange="onPeriodo()"></div>
+    </div>
+    <div class="pres" id="pres"></div>
+  </div>
+
+  <div class="lsec">
+    <div class="stitle">🏢 Objetivos <button class="btn bp btn-sm" style="margin-left:auto" onclick="abrirObj()">+ Nuevo</button></div>
+    <div id="listaObj"></div>
+  </div>
+
+  <div class="lsec" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:10px 12px">
+    <button class="btn bw btn-sm" onclick="abrirCorr()">🔄 Nueva quincena</button>
+    <button class="btn ba btn-sm" onclick="exportarPDF()">📄 PDF</button>
+    <button class="btn bd btn-sm" onclick="limpiarGrilla()">🗑 Limpiar</button>
+    <button class="btn bs btn-sm" onclick="guardarRapido()" title="Guarda sin preguntar con el nombre actual">💾 Guardar</button>
+    <button class="btn bp btn-sm" onclick="abrirGuardar()" title="Guardar con nombre nuevo">💾 Guardar como...</button>
+    <button class="btn bp btn-sm" onclick="abrirHistorial()">📂 Historial</button>
+  </div>
+</div>
+
+<div class="right">
+  <div class="grilla-topbar">
+    <h2 id="gtitulo">Configurá el período para comenzar</h2>
+    <button class="cbtn" id="btnModoFoco" onclick="toggleModoFoco()" title="Ocultar/mostrar barras superiores" style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3);font-size:11px;padding:3px 10px">
+      👁 Modo foco
+    </button>
+    <span id="autoSaveIndicator" style="font-size:10px;opacity:0.7;margin-left:8px;color:#fff"></span>
+    <span id="sheetsIndicador" onclick="abrirConfigSheets()" style="font-size:10px;margin-left:10px;cursor:pointer;padding:2px 8px;border:1px solid rgba(255,255,255,0.3);border-radius:20px">☁️ Sin conectar</span>
+  </div>
+  <div id="infoBars">
+    <div class="grilla-hint">
+      💡 <b>Horario arriba</b> (ej: 07 a 14) · <b>Nombre abajo</b> · Varios nombres con <b>Shift+Enter</b> · Repetición → <b style="color:#e74c3c">rojo + alerta</b><br>
+      ⌨️ <b>Enter</b> confirma y baja · <b>Flechas</b> para moverte · <b>Escape</b> cancela
+    </div>
+    <div class="conflict-banner" id="conflictBanner">⚠️ Hay personas en más de un objetivo el mismo día — celdas marcadas en rojo.</div>
+  </div>
+
+  <!-- BARRA DE CONTROLES VISUALES -->
+  <div class="ctrl-bar" id="ctrlBar" style="position:relative">
+    <button class="cbtn" onclick="toggleCtrlBar()" id="ctrlBarToggleInner" title="Ocultar barra" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:14px;padding:2px 7px">▲</button>
+    <div class="ctrl-group">
+      <span class="ctrl-lbl">🔤 Tamaño</span>
+      <button class="cbtn" onclick="cambiarFuente(-1)">A−</button>
+      <span id="fuenteVal" class="ctrl-val">12</span>
+      <button class="cbtn" onclick="cambiarFuente(1)">A+</button>
+    </div>
+    <div class="ctrl-sep"></div>
+    <div class="ctrl-group">
+      <span class="ctrl-lbl">📐 Bordes</span>
+      <button class="cbtn" onclick="cambiarBorde(-1)">−</button>
+      <span id="bordeVal" class="ctrl-val">1</span>
+      <button class="cbtn" onclick="cambiarBorde(1)">+</button>
+    </div>
+    <div class="ctrl-sep"></div>
+    <div class="ctrl-group">
+      <span class="ctrl-lbl">↔ Ancho cel.</span>
+      <button class="cbtn" onclick="cambiarAncho(-10)">−</button>
+      <span id="anchoVal" class="ctrl-val">90</span>
+      <button class="cbtn" onclick="cambiarAncho(10)">+</button>
+    </div>
+    <div class="ctrl-sep"></div>
+    <div class="ctrl-group">
+      <span class="ctrl-lbl">📍 Alinear</span>
+      <button class="cbtn" onclick="alinear('left')" title="Izquierda">◁</button>
+      <button class="cbtn active" onclick="alinear('center')" title="Centro" id="alinCent">▷◁</button>
+      <button class="cbtn" onclick="alinear('right')" title="Derecha" id="alinRight">▷</button>
+    </div>
+    <div class="ctrl-sep"></div>
+    <div class="ctrl-group">
+      <span class="ctrl-lbl">🏷 Etiquetas especiales</span>
+      <input type="text" id="etqTexto" placeholder="XXX, NO CORRESPONDE..." style="width:160px;padding:3px 6px;font-size:11px;border:1px solid var(--border);border-radius:4px">
+      <input type="color" id="etqColor" value="#e74c3c" style="width:28px;height:24px;border:none;cursor:pointer;border-radius:4px" title="Color de la etiqueta">
+      <button class="cbtn bp-sm" onclick="agregarEtiqueta()">+ Agregar</button>
+    </div>
+    <div class="ctrl-sep"></div>
+    <div id="etqList" style="display:flex;gap:4px;flex-wrap:wrap;align-items:center"></div>
+  </div>
+
+  <div class="gwrap" id="gwrap">
+    <div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text3);flex-direction:column;gap:10px">
+      <div style="font-size:48px">📅</div><p>Configurá el período para ver la planilla</p>
+    </div>
+  </div>
+</div>
+</div>
+
+</div><!-- end layout -->
+</div><!-- end mpanel-planilla -->
+
+<!-- PANEL DISPONIBILIDAD -->
+<div class="main-panel" id="mpanel-disp">
+  <div class="disp-layout">
+
+    <!-- BARRA SUPERIOR: botones de acción + sub-tabs -->
+    <div style="background:var(--surface);border-bottom:2px solid var(--border);padding:10px 16px;flex-shrink:0">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span style="font-size:13px;font-weight:700;color:var(--primary)">👥 Disponibilidad del Personal</span>
+        <button class="btn bd btn-sm" onclick="abrirNuevoAus()">+ Registrar ausencia</button>
+        <button class="btn bs btn-sm" onclick="abrirNuevoDisp()">+ Disponible extra</button>
+        <div style="margin-left:auto;display:flex;gap:6px">
+          <button class="disp-subtab active" id="dst-hoy" onclick="dispSubTab('hoy')">📅 Estado hoy</button>
+          <button class="disp-subtab" id="dst-buscar" onclick="dispSubTab('buscar')">🔍 Buscar</button>
+          <button class="disp-subtab" id="dst-registros" onclick="dispSubTab('registros')">📋 Registros</button>
+          <button class="disp-subtab" id="dst-empleado" onclick="dispSubTab('empleado')">👤 Por empleado</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-PANEL: ESTADO HOY -->
+    <div class="disp-subpanel active" id="dsp-hoy" style="flex:1;overflow-y:auto;padding:16px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+        <span style="font-size:13px;font-weight:600;color:var(--text2)">Ver estado para:</span>
+        <input type="date" id="estadoFecha" onchange="renderEstadoPersonal()" style="padding:6px 10px;font-size:12px;border:1.5px solid var(--border);border-radius:6px">
+        <button class="btn bp btn-sm" onclick="document.getElementById('estadoFecha').value=hoyISO();renderEstadoPersonal()">📅 Hoy</button>
+        <button class="cbtn" onclick="moverFechaEstado(-1)" title="Día anterior">◀</button>
+        <button class="cbtn" onclick="moverFechaEstado(1)" title="Día siguiente">▶</button>
+      </div>
+      <div id="estadoPersonalPanel" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:900px"></div>
+    </div>
+
+    <!-- SUB-PANEL: BUSCAR POR RANGO -->
+    <div class="disp-subpanel" id="dsp-buscar" style="flex:1;overflow-y:auto;padding:16px">
+      <div style="max-width:700px">
+        <div style="font-size:13px;font-weight:700;color:var(--primary);margin-bottom:12px">🔍 Buscar ausencias y disponibilidades por período</div>
+        <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;background:var(--surface2);padding:12px;border-radius:8px;margin-bottom:14px">
+          <div class="fg"><label>Desde</label><input type="date" id="consultaDesde"></div>
+          <div class="fg"><label>Hasta</label><input type="date" id="consultaHasta"></div>
+          <div class="fg">
+            <label>Tipo</label>
+            <select id="consultaTipo" style="padding:6px 8px;font-size:12px">
+              <option value="">Todos</option>
+              <option value="Licencia">Licencia</option>
+              <option value="Vacaciones">Vacaciones</option>
+              <option value="Enfermedad">Enfermedad/Médico</option>
+              <option value="Franco compensatorio">Franco compensatorio</option>
+              <option value="Capacitación">Capacitación</option>
+              <option value="DISPONIBLE_EXTRA">Disponible extra</option>
+            </select>
+          </div>
+          <div class="fg"><label>Empleado</label>
+            <select id="consultaEmp" style="padding:6px 8px;font-size:12px">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <button class="btn bp" onclick="consultarRango()" style="padding:7px 16px">🔍 Buscar</button>
+          <button class="btn bg_" onclick="consultarHoy()">Hoy</button>
+        </div>
+        <div id="consultaResult"></div>
+      </div>
+    </div>
+
+    <!-- SUB-PANEL: REGISTROS (lista completa) -->
+    <div class="disp-subpanel" id="dsp-registros" style="flex:1;overflow-y:auto;padding:16px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <span style="font-size:13px;font-weight:700;color:var(--primary)">📋 Todos los registros</span>
+        <select id="fEmpAus" onchange="renderAusencias()" style="padding:5px 8px;font-size:12px"><option value="">Todos los empleados</option></select>
+        <select id="fTipo" onchange="renderAusencias()" style="padding:5px 8px;font-size:12px">
+          <option value="">Todos los tipos</option>
+          <option value="ausencia">Ausencias</option>
+          <option value="disp">Disponibles extra</option>
+        </select>
+        <input type="date" id="fDesde" onchange="renderAusencias()" placeholder="Desde" style="padding:5px 8px;font-size:12px">
+        <input type="date" id="fHasta" onchange="renderAusencias()" placeholder="Hasta" style="padding:5px 8px;font-size:12px">
+        <button class="btn bg_ btn-sm" onclick="limpiarFiltrosDisp()">✕ Limpiar</button>
+      </div>
+      <div id="dispLista"></div>
+    </div>
+
+    <!-- SUB-PANEL: POR EMPLEADO -->
+    <div class="disp-subpanel" id="dsp-empleado" style="flex:1;overflow-y:auto;padding:16px">
+      <div style="max-width:600px">
+        <div style="font-size:13px;font-weight:700;color:var(--primary);margin-bottom:12px">👤 Historial por empleado</div>
+        <div style="display:flex;gap:10px;align-items:flex-end;margin-bottom:14px">
+          <div style="flex:1">
+            <label style="font-size:11px;font-weight:600;color:var(--text2);display:block;margin-bottom:3px">Empleado</label>
+            <select id="histEmp" onchange="consultarHistorial()" style="width:100%;padding:7px 10px;font-size:13px;border:1.5px solid var(--border);border-radius:6px">
+              <option value="">Seleccioná un empleado...</option>
+            </select>
+          </div>
+        </div>
+        <div id="histResult"></div>
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+          <div style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:8px">📊 Resumen general</div>
+          <div id="dispResumen"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div><!-- end mpanel-disp -->
+
+<!-- PANEL HISTORIAL -->
+<div class="main-panel" id="mpanel-hist">
+  <div style="max-width:900px;margin:0 auto;padding:20px">
+    <div class="stitle" style="margin-bottom:16px">📂 Historial de Planillas Guardadas</div>
+    <div id="histPanel"></div>
+  </div>
+</div><!-- end mpanel-hist -->
+
+<!-- MODAL OBJETIVO -->
+<div class="moverlay" id="mObj">
+<div class="modal">
+  <div class="mtitle" id="mObjT">Nuevo Objetivo</div>
+  <div class="frow" style="margin-bottom:10px">
+    <div class="fg"><label>Nombre</label><input type="text" id="oNom" placeholder="TRIBUNALES"></div>
+    <div class="fg"><label>Tipo</label>
+      <select id="oTipo" onchange="tipoUI()">
+        <option value="manual">Manual</option>
+        <option value="1x2">1×2 — 24hs rotativo</option>
+        <option value="lv">Lunes a Viernes</option>
+        <option value="domingo">Solo Domingos</option>
+      </select>
+    </div>
+  </div>
+  <div id="oHorWrap" style="display:none;margin-bottom:10px" class="frow">
+    <div class="fg"><label>Entrada</label><input type="time" id="oHin" value="07:00"></div>
+    <div class="fg"><label>Salida</label><input type="time" id="oHout" value="13:00"></div>
+  </div>
+  <div id="oPerWrap" style="margin-bottom:10px">
+    <label>Personas en orden <span style="color:var(--text3);font-weight:400">(para tipos automáticos)</span></label>
+    <div style="font-size:10px;color:var(--text3);margin-bottom:3px">Tocá para agregar · arrastrá para reordenar · 🟠 primero arranca</div>
+    <div id="oPicker" class="ppicker"></div>
+    <div style="margin-top:6px;display:flex;gap:6px;align-items:center">
+      <input type="text" id="nuevoEmpInline" placeholder="Nombre del nuevo empleado..." style="flex:1;padding:5px 8px;font-size:11px" onkeydown="if(event.key==='Enter'){event.preventDefault();agregarEmpInline();}">
+      <button class="btn bs btn-sm" onclick="agregarEmpInline()">+ Nuevo empleado</button>
+    </div>
+    <div class="plist" id="oChips" style="margin-top:8px"></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <div class="toggle on" id="oTog" onclick="togObjM()"></div>
+    <span id="oTogLbl" style="font-size:12px">Activo esta quincena</span>
+  </div>
+  <div class="mactions">
+    <button class="btn bg_" onclick="cerrarM('mObj')">Cancelar</button>
+    <button class="btn bp" onclick="guardarObj()">Guardar</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL CORRELATIVIDAD -->
+<div class="moverlay" id="mCorr">
+<div class="modal">
+  <div class="mtitle">🔄 Nueva quincena — Correlatividad</div>
+  <div class="ibox">El sistema calculó quién debería <b>arrancar</b> en cada objetivo automático. Revisá y confirmá.</div>
+  <div id="corrContent"></div>
+  <div style="margin-top:10px">
+    <label style="font-size:12px;font-weight:700;color:var(--primary)">Período nueva quincena</label>
+    <div class="frow" style="margin-top:5px">
+      <div class="fg"><label>Inicio</label><input type="date" id="cIni"></div>
+      <div class="fg"><label>Fin</label><input type="date" id="cFin"></div>
+    </div>
+  </div>
+  <div class="mactions">
+    <button class="btn bg_" onclick="cerrarM('mCorr')">Cancelar</button>
+    <button class="btn bs" onclick="aplicarCorr()">✓ Aplicar</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL GUARDAR -->
+<div class="moverlay" id="mGuardar">
+<div class="modal">
+  <div class="mtitle">💾 Guardar Planilla</div>
+  <div style="margin-bottom:12px">
+    <label>Nombre para identificar esta planilla</label>
+    <input type="text" id="gNombre" placeholder="Ej: 1ra quincena julio 2026" style="margin-top:4px">
+  </div>
+  <div id="gPreview" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);padding:10px;font-size:11px;color:var(--text2)"></div>
+  <div class="mactions">
+    <button class="btn bg_" onclick="cerrarM('mGuardar')">Cancelar</button>
+    <button class="btn bs" onclick="confirmarGuardar()">💾 Guardar</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL HISTORIAL -->
+<div class="moverlay" id="mHistorial">
+<div class="modal" style="max-width:620px">
+  <div class="mtitle">📂 Historial de Planillas</div>
+  <div id="historialLista"></div>
+  <div class="mactions">
+    <button class="btn bg_" onclick="cerrarM('mHistorial')">Cerrar</button>
+  </div>
+</div>
+</div>
+
+<script>
+
+// ══════════════════════════════════════════════════════
+//  CONEXIÓN GOOGLE SHEETS
+//  Pegá acá la URL de tu Apps Script desplegado
+// ══════════════════════════════════════════════════════
+// URL fija de Apps Script — grabada en el archivo, no depende del navegador
+const SHEETS_URL_FIJA = 'https://script.google.com/macros/s/AKfycbx8DtV1qzfilv-aPtvx6nH2jdpEPDiY1W_n4XRk8CHV25U97wMAi2ysgmJKcKYMSt2N9w/exec';
+let SHEETS_URL = SHEETS_URL_FIJA || localStorage.getItem('dgcogj_sheets_url') || '';
+let sheetsConectado = false;
+let syncPendiente = false;
+let syncTimer = null;
+
+function setSheetsURL(url) {
+  SHEETS_URL = url.trim();
+  localStorage.setItem('dgcogj_sheets_url', SHEETS_URL);
+  sheetsConectado = !!SHEETS_URL;
+  actualizarIndicadorConexion();
+}
+
+function actualizarIndicadorConexion() {
+  const ind = document.getElementById('sheetsIndicador');
+  if (!ind) return;
+  if (!SHEETS_URL) {
+    ind.textContent = '☁️ Sin conectar';
+    ind.style.color = '#aaa';
+    ind.title = 'Tocá para configurar Google Sheets';
+  } else if (sheetsConectado) {
+    ind.textContent = '☁️ Sheets ✓';
+    ind.style.color = '#7fe0a0';
+    ind.title = 'Conectado a Google Sheets. Tocá para cambiar URL.';
+  } else {
+    ind.textContent = '☁️ Conectando...';
+    ind.style.color = '#ffe080';
+  }
+}
+
+async function sheetsPost(accion, datos={}) {
+  if (!SHEETS_URL) return null;
+  try {
+    const resp = await fetch(SHEETS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // evita preflight CORS con Apps Script
+      body: JSON.stringify({ accion, ...datos })
+    });
+    if (!resp.ok) {
+      console.warn('Sheets HTTP error:', resp.status);
+      return null;
+    }
+    const json = await resp.json();
+    if (json.ok) {
+      sheetsConectado = true;
+      actualizarIndicadorConexion();
+      return json.data;
+    } else {
+      console.warn('Sheets error:', json.error);
+      return null;
+    }
+  } catch(e) {
+    console.warn('Sheets fetch error ('+accion+'):', e);
+    sheetsConectado = false;
+    actualizarIndicadorConexion();
+    return null;
+  }
+}
+
+// ── Guardar planilla en Sheets (con debounce 3 seg) ──
+function syncPlanillaSheets() {
+  if (!SHEETS_URL || !S.periodo.ini) return;
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(async () => {
+    // Capturar celdas actuales
+    document.querySelectorAll('div.celda-nombre[data-di][data-id]').forEach(el => {
+      const di = parseInt(el.dataset.di), id = parseInt(el.dataset.id);
+      if (!isNaN(di) && !isNaN(id)) {
+        if (!S.celdas[di]) S.celdas[di] = {};
+        if (!S.celdas[di][id]) S.celdas[di][id] = {horario:'',nombre:''};
+        S.celdas[di][id].nombre = getDivText(el).toUpperCase();
+      }
+    });
+    document.querySelectorAll('input.celda-horario[data-di][data-id]').forEach(el => {
+      const di = parseInt(el.dataset.di), id = parseInt(el.dataset.id);
+      if (!isNaN(di) && !isNaN(id)) {
+        if (!S.celdas[di]) S.celdas[di] = {};
+        if (!S.celdas[di][id]) S.celdas[di][id] = {horario:'',nombre:''};
+        S.celdas[di][id].horario = el.value || '';
+      }
+    });
+    const res = await sheetsPost('guardarPlanilla', {
+      version_id: S.version_id || generarVersionId(),
+      nombre_version: S.nombre_version || 'Planilla ' + S.periodo.ini,
+      periodo_ini: S.periodo.ini,
+      periodo_fin: S.periodo.fin,
+      celdas: S.celdas
+    });
+    if (res) {
+      const ind = document.getElementById('autoSaveIndicator');
+      if (ind) { ind.textContent = '☁️ Sincronizado con Sheets'; ind.className = 'autosave-ok'; }
+    }
+  }, 3000);
+}
+
+// ── Leer planilla desde Sheets ──
+async function leerPlanillaSheets() {
+  if (!SHEETS_URL || !S.version_id) return false;
+  const res = await sheetsPost('leerPlanilla', { version_id: S.version_id });
+  if (res && res.celdas && Object.keys(res.celdas).length > 0) {
+    S.celdas = res.celdas;
+    return true;
+  }
+  return false;
+}
+
+async function listarVersionesSheets(periodo_ini, periodo_fin) {
+  const res = await sheetsPost('listarVersiones', { periodo_ini, periodo_fin });
+  return res ? res.versiones : [];
+}
+
+async function eliminarVersionSheets(version_id) {
+  return await sheetsPost('eliminarVersion', { version_id });
+}
+
+function generarVersionId() {
+  const id = 'v_' + Date.now();
+  S.version_id = id;
+  return id;
+}
+
+// ── Guardar disponibilidad en Sheets ──
+async function syncDispSheets() {
+  if (!SHEETS_URL) return;
+  await sheetsPost('guardarDisp', {
+    ausencias: dispData.ausencias,
+    disponibles: dispData.disponibles
+  });
+}
+
+// ── Leer disponibilidad desde Sheets ──
+async function leerDispSheets() {
+  if (!SHEETS_URL) return false;
+  const res = await sheetsPost('leerDisp');
+  if (res) {
+    dispData.ausencias = res.ausencias || [];
+    dispData.disponibles = res.disponibles || [];
+    const maxId = Math.max(0, ...[...dispData.ausencias,...dispData.disponibles].map(x=>x.id||0));
+    if (maxId >= dispNextId) dispNextId = maxId + 1;
+    return true;
+  }
+  return false;
+}
+
+// ── Guardar historial en Sheets ──
+async function guardarEnSheets(nombre, datos) {
+  if (!SHEETS_URL) return false;
+  const res = await sheetsPost('guardarHistorial', {
+    nombre,
+    periodo_ini: datos.periodo.ini,
+    periodo_fin: datos.periodo.fin,
+    datos_json: JSON.stringify(datos)
+  });
+  return !!res;
+}
+
+// ── Leer historial desde Sheets ──
+async function leerHistorialSheets() {
+  if (!SHEETS_URL) return [];
+  const res = await sheetsPost('leerHistorial');
+  return res ? res.historial : [];
+}
+
+// ── Modal configuración Sheets ──
+function abrirConfigSheets() {
+  const url = prompt(
+    '🔗 CONFIGURAR GOOGLE SHEETS\n\n' +
+    'Pegá acá la URL de tu Apps Script desplegado:\n' +
+    '(la conseguís en Apps Script → Implementar → Nueva implementación)\n\n' +
+    'URL actual: ' + (SHEETS_URL || 'Sin configurar'),
+    SHEETS_URL || ''
+  );
+  if (url === null) return; // canceló
+  if (url.trim() === '') {
+    setSheetsURL('');
+    alert('Conexión con Sheets desactivada.');
+    return;
+  }
+  setSheetsURL(url);
+  // Test de conexión
+  sheetsPost('inicializar').then(res => {
+    if (res) {
+      alert('✅ Conexión exitosa con Google Sheets.\n\nLas hojas fueron inicializadas correctamente.');
+      // Cargar datos desde Sheets
+      cargarTodoDesdesheets();
+    } else {
+      alert('⚠️ No se pudo conectar. Verificá la URL y que el script esté desplegado como "Cualquier persona".');
+    }
+  });
+}
+
+async function cargarTodoDesdesheets() {
+  const ind = document.getElementById('autoSaveIndicator');
+  if (ind) { ind.textContent = '☁️ Cargando desde Sheets...'; ind.className = 'autosave-saving'; }
+
+  // Cargar disponibilidad PRIMERO y esperar a que termine
+  const dispOk = await leerDispSheets();
+  if (dispOk) {
+    guardarDisp_(); // backup local también
+    // Re-renderizar SOLO si estamos en la pestaña disp, o forzar igual para que esté listo
+    if (typeof renderAusencias === 'function') renderAusencias();
+    if (typeof renderCalendario === 'function') renderCalendario();
+    if (typeof renderResumenDisp === 'function') renderResumenDisp();
+    actualizarBadge();
+    console.log(`✓ Disponibilidad cargada desde Sheets: ${dispData.ausencias.length} ausencias, ${dispData.disponibles.length} disponibles`);
+  } else {
+    console.warn('⚠️ No se pudo cargar disponibilidad desde Sheets');
+  }
+
+  // Cargar planilla del período actual
+  if (S.periodo.ini) {
+    const planOk = await leerPlanillaSheets();
+    if (planOk) {
+      _ejecutarAutoguardado(); // backup local
+      renderGrilla();
+      console.log('✓ Planilla cargada desde Sheets');
+    }
+  }
+
+  if (ind) {
+    ind.textContent = dispOk ? '☁️ Sincronizado con Sheets ✓' : '☁️ Conectado (sin datos previos)';
+    ind.className = 'autosave-ok';
+  }
+}
+
+
+// ══════════════════════
+//  IDs de objetivos
+// ══════════════════════
+const OBJ = {
+  TRIB:1, MORGUE:2, GEFAS:3, FISCA:4, DEFEN:5,
+  BANCO:6, JUICIO:7, FRONT:8, SUNCH:9, DEFC:10, OSPE:11, REFU:12
+};
+
+// ══════════════════════
+//  DATOS DE LA FOTO
+//  di = índice del día (0=01/07 MIÉ ... 14=15/07 MIÉ)
+// ══════════════════════
+const DATOS_FOTO = {
+  // di: 0=MIÉ01/07 1=JUE02/07 2=VIE03/07 3=SÁB04/07 4=DOM05/07
+  //     5=LUN06/07 6=MAR07/07 7=MIÉ08/07 8=JUE09/07 9=VIE10/07
+  //    10=SÁB11/07 11=DOM12/07 12=LUN13/07 13=MAR14/07 14=MIÉ15/07
+
+  // TRIBUNALES (id=1)
+  '0-1':{h:'07 A 07',n:'MEDINA'},
+  '1-1':{h:'07 A 07',n:'ACEVEDO\nMICA\nAVILA'},
+  '2-1':{h:'07 A 07',n:'AVILA'},
+  '3-1':{h:'07 A 07',n:'PAGANI'},
+  '4-1':{h:'07 A 15 / 15 A 23 / 23 A 07',n:'MICA - PAGANI\nMEDINA'},
+  '5-1':{h:'07 A 07',n:'AVILA'},
+  '6-1':{h:'07 A 07',n:'PAGANI'},
+  '7-1':{h:'07 A 15 / 15 A 23 / 23 A 07',n:'LAMOTTA - MICA\nLUQUE'},
+  '8-1':{h:'07 A 07',n:'INSAURRALDE'},
+  '9-1':{h:'07 A 15 / 15 A 23 / 23 A 07',n:'HORTAL - PAGANI'},
+  '10-1':{h:'07 A 15 / 15 A 23 / 23 A 07',n:'LUQUE - ACEVEDO\nAIASSA'},
+  '11-1':{h:'07 A 07',n:'MICA PONCE'},
+  '12-1':{h:'07 A 07',n:'PASSON'},
+  '13-1':{h:'07 A 15 / 15 A 23 / 23 A 07',n:'LAMOTTA - PASSON - MICA'},
+  '14-1':{h:'07 A 07',n:'LIMIDO'},
+
+  // MORGUE JUD. (id=2)
+  '0-2':{h:'07 A 19',n:'PAGANI'},
+  '1-2':{h:'07 A 19',n:'MEDINA'},
+  '2-2':{h:'07 A 19',n:'MICA PONCE'},
+  '3-2':{h:'07 A 19',n:'MEDINA'},
+  '4-2':{h:'07 A 19',n:'AIASSA'},
+  '5-2':{h:'07 A 19',n:'MEDINA'},
+  '6-2':{h:'07 A 19',n:'MICA PONCE'},
+  '7-2':{h:'07 A 19',n:'AVILA'},
+  '8-2':{h:'07 A 19',n:'MICA PONCE'},
+  '9-2':{h:'07 A 19',n:'INSAURRALDE'},
+  '10-2':{h:'07 A 19',n:'MEDINA'},
+  '11-2':{h:'07 A 19',n:'MEDINA'},
+  '12-2':{h:'07 A 19',n:'PAGANI'},
+  '13-2':{h:'07 A 19',n:''},
+  '14-2':{h:'07 A 19',n:'PAGANI'},
+
+  // GEFAS (id=3)
+  '0-3':{h:'07-13',n:'MICA PONCE'},
+  '1-3':{h:'07-13',n:'AVILA'},
+  '2-3':{h:'07-13',n:'MEDINA'},
+  '3-3':{h:'07-13',n:'NO LABORAL'},
+  '4-3':{h:'07-13',n:'NO LABORAL'},
+  '5-3':{h:'07-13',n:'MICA PONCE'},
+  '6-3':{h:'07-13',n:'MEDINA'},
+  '7-3':{h:'07-13',n:'PAGANI'},
+  '8-3':{h:'07-13',n:'NO LABORAL'},
+  '9-3':{h:'07-13',n:'NO LABORAL'},
+  '10-3':{h:'07-13',n:'NO LABORAL'},
+  '11-3':{h:'07-13',n:'NO LABORAL'},
+  '12-3':{h:'07-13',n:'MICA PONCE'},
+  '13-3':{h:'07-13',n:'PAGANI'},
+  '14-3':{h:'07-13',n:'MICA PONCE'},
+
+  // FISCALIA MPA (id=4)
+  '0-4':{h:'07 A 07',n:'LAMOTTA'},
+  '1-4':{h:'07 A 07',n:'PONCE M.'},
+  '2-4':{h:'07 A 07',n:'ACEVEDO'},
+  '3-4':{h:'07 A 07',n:'LAMOTTA'},
+  '4-4':{h:'07 A 07',n:'NO LABORAL'},
+  '5-4':{h:'07 A 07',n:'ACEVEDO'},
+  '6-4':{h:'07 A 07',n:'LAMOTTA'},
+  '7-4':{h:'07 A 07',n:'PONCE M.'},
+  '8-4':{h:'07 A 07',n:'ACEVEDO'},
+  '9-4':{h:'07 A 07',n:'LAMOTTA'},
+  '10-4':{h:'07 A 07',n:'NO LABORAL'},
+  '11-4':{h:'07 A 07',n:'ACEVEDO'},
+  '12-4':{h:'07 A 07',n:'LAMOTTA'},
+  '13-4':{h:'07 A 07',n:'ABALOS'},
+  '14-4':{h:'07 A 07',n:'ACEVEDO'},
+
+  // DEFENSORIA P (id=5)
+  '0-5':{h:'07-14',n:'AIASSA RAUL'},
+  '1-5':{h:'07-14',n:'AIASSA RAUL'},
+  '2-5':{h:'07-14',n:'AIASSA RAUL'},
+  '3-5':{h:'07-14',n:'NO LABORAL'},
+  '4-5':{h:'07-14',n:'NO LABORAL'},
+  '5-5':{h:'07-14',n:'AIASSA RAUL'},
+  '6-5':{h:'07-14',n:'AIASSA RAUL'},
+  '7-5':{h:'07-14',n:'AIASSA RAUL'},
+  '8-5':{h:'07-14',n:'NO LABORAL'},
+  '9-5':{h:'07-14',n:'NO LABORAL'},
+  '10-5':{h:'07-14',n:'NO LABORAL'},
+  '11-5':{h:'07-14',n:'NO LABORAL'},
+  '12-5':{h:'07-14',n:'AIASSA'},
+  '13-5':{h:'07-14',n:'AIASSA'},
+  '14-5':{h:'07-14',n:'AIASSA'},
+
+  // BANCOS (id=6)
+  '0-6':{h:'06:15 A 15:15',n:'NO CORRESPONDE'},
+  '1-6':{h:'06:15 A 15:15',n:'ABALOS'},
+  '2-6':{h:'06:15 A 15:15',n:'NO CORRESPONDE'},
+  '3-6':{h:'06:15 A 15:15',n:'NO LABORAL'},
+  '4-6':{h:'06:15 A 15:15',n:'NO LABORAL'},
+  '5-6':{h:'06:15 A 15:15',n:'NO CORRESPONDE'},
+  '6-6':{h:'06:15 A 15:15',n:'NO CORRESPONDE'},
+  '7-6':{h:'06:15 A 15:15',n:'NO CORRESPONDE'},
+  '8-6':{h:'06:15 A 15:15',n:'NO LABORAL'},
+  '9-6':{h:'06:15 A 15:15',n:'NO LABORAL'},
+  '10-6':{h:'06:15 A 15:15',n:'NO LABORAL'},
+  '11-6':{h:'06:15 A 15:15',n:'NO LABORAL'},
+  '12-6':{h:'06:15 A 15:15',n:'NO CORRESPONDE'},
+  '13-6':{h:'06:15 A 15:15',n:'NO CORRESPONDE'},
+  '14-6':{h:'06:15 A 15:15',n:'NO CORRESPONDE'},
+
+  // JUICIOS (id=7)
+  '0-7':{h:'06 A FINALIZAR',n:'SIN JUICIO'},
+  '1-7':{h:'06 A FINALIZAR',n:'SIN JUICIO'},
+  '2-7':{h:'06 A FINALIZAR',n:'SIN JUICIO'},
+  '3-7':{h:'06 A FINALIZAR',n:'NO LABORAL'},
+  '4-7':{h:'06 A FINALIZAR',n:'NO LABORAL'},
+  '5-7':{h:'06 A FINALIZAR',n:'CELIZ'},
+  '6-7':{h:'06 A FINALIZAR',n:'PONCE MARIA - ACEVEDO'},
+  '7-7':{h:'06 A FINALIZAR',n:'MEDINA'},
+  '8-7':{h:'06 A FINALIZAR',n:'NO LABORAL'},
+  '9-7':{h:'06 A FINALIZAR',n:'NO LABORAL'},
+  '10-7':{h:'06 A FINALIZAR',n:'NO LABORAL'},
+  '11-7':{h:'06 A FINALIZAR',n:'NO LABORAL'},
+  '12-7':{h:'06 A FINALIZAR',n:'SIN JUICIO'},
+  '13-7':{h:'06 A FINALIZAR',n:'CELIZ'},
+  '14-7':{h:'06 A FINALIZAR',n:'ABALOS - PASSON'},
+
+  // FRONTERA (id=8)
+  '0-8':{h:'07-14',n:'LUQUE ARIEL'},
+  '1-8':{h:'07-14',n:'LUQUE ARIEL'},
+  '2-8':{h:'07-14',n:'LUQUE ARIEL'},
+  '3-8':{h:'07-14',n:'NO LABORAL'},
+  '4-8':{h:'07-14',n:''},
+  '5-8':{h:'07-14',n:'LUQUE ARIEL'},
+  '6-8':{h:'07-14',n:'LUQUE'},
+  '7-8':{h:'07-14',n:'LUQUE'},
+  '8-8':{h:'07-14',n:'NO LABORAL'},
+  '9-8':{h:'07-14',n:'LUQUE'},
+  '10-8':{h:'07-14',n:'NO LABORAL'},
+  '11-8':{h:'07-14',n:''},
+  '12-8':{h:'07-14',n:'ARCHELASC'},
+  '13-8':{h:'07-14',n:'ARCHELASC'},
+  '14-8':{h:'07-14',n:'ARCHELASC'},
+
+  // SUNCHALES (id=9)
+  '0-9':{h:'07 A 13',n:'INSAURRALDE'},
+  '1-9':{h:'07 A 13',n:'INSAURRALDE'},
+  '2-9':{h:'07 A 13',n:'INSAURRALDE'},
+  '3-9':{h:'07 A 13',n:'NO LABORAL'},
+  '4-9':{h:'07 A 13',n:'NO LABORAL'},
+  '5-9':{h:'07 A 13',n:'INSAURRALDE'},
+  '6-9':{h:'07 A 13',n:'INSAURRALDE'},
+  '7-9':{h:'07 A 13',n:'INSAURRALDE'},
+  '8-9':{h:'07 A 13',n:'NO LABORAL'},
+  '9-9':{h:'07 A 13',n:'NO LABORAL'},
+  '10-9':{h:'07 A 13',n:'NO LABORAL'},
+  '11-9':{h:'07 A 13',n:'NO LABORAL'},
+  '12-9':{h:'07 A 13',n:'AVILA'},
+  '13-9':{h:'07 A 13',n:'AVILA'},
+  '14-9':{h:'07 A 13',n:'AVILA'},
+
+  // DEF. CIVIL (id=10)
+  '0-10':{h:'07-13',n:'HORTAL'},
+  '1-10':{h:'07-13',n:'HORTAL'},
+  '2-10':{h:'07-13',n:'HORTAL'},
+  '3-10':{h:'07-13',n:'NO LABORAL'},
+  '4-10':{h:'07-13',n:'NO LABORAL'},
+  '5-10':{h:'07-13',n:'HORTAL'},
+  '6-10':{h:'07-13',n:'HORTAL'},
+  '7-10':{h:'07-13',n:'HORTAL'},
+  '8-10':{h:'07-13',n:'NO LABORAL'},
+  '9-10':{h:'07-13',n:'NO LABORAL'},
+  '10-10':{h:'07-13',n:'NO LABORAL'},
+  '11-10':{h:'07-13',n:'NO LABORAL'},
+  '12-10':{h:'07-13',n:'HORTAL'},
+  '13-10':{h:'07-13',n:'HORTAL'},
+  '14-10':{h:'07-13',n:'HORTAL'},
+
+  // OSPE DEF PENAL (id=11)
+  '0-11':{h:'22-06',n:'PONCE MARIA'},
+  '1-11':{h:'22-06',n:'MEDINA'},
+  '2-11':{h:'22-06',n:'LUQUE'},
+  '3-11':{h:'22-06 / 597-15',n:'AIASSA'},
+  '4-11':{h:'22-06',n:'LUQUE'},
+  '5-11':{h:'22-06',n:'PONCE MARIA'},
+  '6-11':{h:'22-06',n:'INSAURRALDE'},
+  '7-11':{h:'22-06',n:'INSAURRALDE'},
+  '8-11':{h:'22-06',n:'AIASSA'},
+  '9-11':{h:'22-06',n:'ACEVEDO'},
+  '10-11':{h:'22-06',n:'MICA PONCE'},
+  '11-11':{h:'22-06',n:'PAGANI'},
+  '12-11':{h:'22-06',n:'MICA PONCE'},
+  '13-11':{h:'22-06',n:'ACEVEDO'},
+  '14-11':{h:'22-06',n:'ABALOS'},
+};
+
+// ══════════════════════
+//  ESTADO
+// ══════════════════════
+let S = {
+  periodo: { ini:null, fin:null },
+  version_id: null,      // ID único de esta versión de planilla
+  nombre_version: '',    // nombre descriptivo
+  empleados: [
+    'AVILA','SANCHEZ','LAMOTTA','CELIZ','MICA PONCE',
+    'MEDINA','PASSON','LIMIDO','PONCE M.','PAGANI',
+    'HORTAL MARI','LUQUE','ABALOS','AIASSA RAUL',
+    'INSAURRALDE','ACEVEDO D.','ARQUELASC','ACEVEDO','AIASSA'
+  ],
+  objetivos: [
+    {id:1, nombre:'TRIBUNALES',    tipo:'1x2',   personas:['MEDINA','PAGANI','AVILA','CELIZ'],  activo:true, hIn:'07:00',hOut:'07:00'},
+    {id:2, nombre:'MORGUE JUD.',   tipo:'manual', personas:[], activo:true,  hIn:'',hOut:''},
+    {id:3, nombre:'GEFAS',         tipo:'lv',    personas:['MICA PONCE','AVILA','MEDINA','ACEVEDO'], activo:true, hIn:'07:00',hOut:'13:00'},
+    {id:4, nombre:'FISCALIA MPA',  tipo:'lv',    personas:['LAMOTTA','PONCE M.','ACEVEDO D.','ABALOS'], activo:true, hIn:'07:00',hOut:'13:00'},
+    {id:5, nombre:'DEFENSORIA P',  tipo:'lv',    personas:['AIASSA RAUL'],  activo:true, hIn:'07:00',hOut:'13:00'},
+    {id:6, nombre:'BANCOS',        tipo:'manual', personas:[], activo:true, hIn:'',hOut:''},
+    {id:7, nombre:'JUICIOS',       tipo:'manual', personas:[], activo:true, hIn:'',hOut:''},
+    {id:8, nombre:'FRONTERA',      tipo:'lv',    personas:['LUQUE ARIEL','ARQUELASC'], activo:true, hIn:'07:00',hOut:'13:00'},
+    {id:9, nombre:'SUNCHALES',     tipo:'lv',    personas:['INSAURRALDE','AVILA'], activo:true, hIn:'07:00',hOut:'13:00'},
+    {id:10,nombre:'DEF. CIVIL',    tipo:'lv',    personas:['HORTAL MARI'],  activo:true, hIn:'07:00',hOut:'13:00'},
+    {id:11,nombre:'OSPE DEF PENAL',tipo:'manual', personas:[], activo:true, hIn:'',hOut:''},
+    {id:12,nombre:'REFUERZO',      tipo:'manual', personas:[], activo:false, hIn:'',hOut:''},
+  ],
+  celdas: {},
+  nextId: 13
+};
+
+let tmpP=[], tmpActivo=true, objEditIdx=null, dsrc=null;
+
+// ══════════════════════
+//  UTILS
+// ══════════════════════
+const DIASC=['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'];
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function pf(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
+function iso(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function fmtL(d){return `${d.getDate()} de ${MESES[d.getMonth()]} ${d.getFullYear()}`;}
+function fmtC(d){return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;}
+function getDias(){
+  if(!S.periodo.ini||!S.periodo.fin)return[];
+  const dias=[]; let c=pf(S.periodo.ini),f=pf(S.periodo.fin);
+  while(c<=f){dias.push(new Date(c));c.setDate(c.getDate()+1);}
+  return dias;
+}
+function getCell(di,id){return (S.celdas[di]&&S.celdas[di][id])||{horario:'',nombre:''};}
+function setCell(di,id,campo,val){
+  if(!S.celdas[di])S.celdas[di]={};
+  if(!S.celdas[di][id])S.celdas[di][id]={horario:'',nombre:''};
+  S.celdas[di][id][campo]=val;
+}
+function clearCell(di,id){
+  if(S.celdas[di])delete S.celdas[di][id];
+}
+
+// ══════════════════════
+//  PERÍODO
+// ══════════════════════
+function onPeriodo(){
+  const ini=document.getElementById('fini').value;
+  const fin=document.getElementById('ffin').value;
+  if(!ini||!fin||ini>fin){
+    document.getElementById('pres').textContent=ini&&fin&&ini>fin?'⚠️ Inicio debe ser antes que fin.':'';
+    return;
+  }
+  S.periodo={ini,fin};
+  const d1=pf(ini),d2=pf(fin),cant=Math.round((d2-d1)/864e5)+1;
+  document.getElementById('pres').textContent=`${fmtL(d1)} al ${fmtL(d2)} · ${cant} días`;
+  document.getElementById('hperiodo').textContent=`${fmtC(d1)} → ${fmtC(d2)}`;
+  // Solo prefill si las celdas están vacías (no pisar datos existentes)
+  const tieneDatos=Object.keys(S.celdas).length>0;
+  if(!tieneDatos){
+    prefillAuto();
+    // Nueva versión solo si realmente arrancamos de cero
+    if(!S.version_id) S.version_id='v_'+Date.now();
+  }
+  S.nombre_version = S.nombre_version || 'Planilla '+S.periodo.ini;
+  renderGrilla();
+  autoGuardar();
+}
+
+// ══════════════════════
+//  PRE-LLENADO AUTO
+// ══════════════════════
+function calcAutoValor(obj,di,d,dias){
+  const p=obj.personas, n=p.length;
+  if(!n||obj.tipo==='manual') return {horario:'',nombre:''};
+  const dow=d.getDay();
+  let nombre='';
+  if(obj.tipo==='1x2') nombre=p[di%n];
+  else if(obj.tipo==='lv'){
+    if(dow<1||dow>5) return {horario:'',nombre:''};
+    let idx=0; for(let x=0;x<di;x++){const dw=dias[x].getDay();if(dw>=1&&dw<=5&&n>1)idx++;} nombre=p[idx%n];
+  }
+  else if(obj.tipo==='domingo'){
+    if(dow!==0) return {horario:'',nombre:''};
+    let idx=0; for(let x=0;x<di;x++)if(dias[x].getDay()===0)idx++; nombre=p[idx%n];
+  }
+  const hi=obj.hIn?obj.hIn.substring(0,5):'';
+  const ho=obj.hOut?obj.hOut.substring(0,5):'';
+  const hor=(hi&&ho)?`${hi} a ${ho}`:'';
+  return {horario:hor, nombre};
+}
+
+function prefillAuto(){
+  const dias=getDias();
+  S.objetivos.filter(o=>o.activo&&o.tipo!=='manual').forEach(obj=>{
+    dias.forEach((d,di)=>{
+      const cur=getCell(di,obj.id);
+      // NUNCA pisar si ya hay nombre o horario — aunque sea "NO LABORAL", "XXX", etc.
+      const tieneNombre=cur.nombre&&cur.nombre.trim()!=='';
+      const tieneHorario=cur.horario&&cur.horario.trim()!=='';
+      if(!tieneNombre){
+        const val=calcAutoValor(obj,di,d,dias);
+        if(val.nombre) setCell(di,obj.id,'nombre',val.nombre);
+        if(!tieneHorario&&val.horario) setCell(di,obj.id,'horario',val.horario);
+      }
+    });
+  });
+}
+
+// ══════════════════════
+//  CONFLICTOS
+// ══════════════════════
+function extraerNombres(texto){
+  return texto.split(/[\n\/]/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+}
+
+function nombresChocan(a,b){
+  return a===b; // solo nombre exacto completo
+}
+
+function detectConflicts(dias){
+  const conf={};
+  dias.forEach((d,di)=>{
+    const activos=S.objetivos.filter(o=>o.activo);
+    for(let i=0;i<activos.length;i++){
+      for(let j=i+1;j<activos.length;j++){
+        const objA=activos[i],objB=activos[j];
+        const cA=getCell(di,objA.id),cB=getCell(di,objB.id);
+        if(!cA.nombre||!cB.nombre) continue;
+        const nombresA=extraerNombres(cA.nombre);
+        const nombresB=extraerNombres(cB.nombre);
+        let hayChoque=false;
+        for(const na of nombresA){
+          for(const nb of nombresB){
+            if(nombresChocan(na,nb)){hayChoque=true;break;}
+          }
+          if(hayChoque) break;
+        }
+        if(hayChoque){
+          conf[`${di}-${objA.id}`]=true;
+          conf[`${di}-${objB.id}`]=true;
+        }
+      }
+    }
+  });
+  return conf;
+}
+
+// ══════════════════════
+//  GRILLA
+// ══════════════════════
+function renderGrilla(){
+  const dias=getDias();
+  if(!dias.length) return;
+  const activos=S.objetivos.filter(o=>o.activo);
+  const conf=detectConflicts(dias);
+  const hayConf=Object.keys(conf).length>0;
+  document.getElementById('conflictBanner').className='conflict-banner'+(hayConf?' visible':'');
+  document.getElementById('gtitulo').textContent=
+    `${fmtL(pf(S.periodo.ini))} → ${fmtL(pf(S.periodo.fin))} · ${dias.length} días · ${activos.length} objetivos`;
+
+  if(!activos.length){
+    document.getElementById('gwrap').innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text3)">Activá al menos un objetivo</div>';
+    return;
+  }
+
+  let html=`<table class="grilla" id="grillaTable"><thead><tr>
+    <th class="sth"><div class="col-resizer" data-col="0"></div>Día</th>
+    ${activos.map((o,ci)=>`<th title="${o.nombre}"><div class="col-resizer" data-col="${ci+1}" data-id="${o.id}" onmousedown="startResize(event,${o.id})"></div>${o.nombre}</th>`).join('')}
+  </tr></thead><tbody>`;
+
+  dias.forEach((d,di)=>{
+    const dow=d.getDay(),finde=dow===0||dow===6;
+    html+=`<tr class="${finde?'finde':''}" data-ri="${di}"><td class="dcel" data-ri="${di}">
+        <div class="dn">${DIASC[dow]}</div><div class="dd">${fmtC(d)}</div>
+        <div class="row-resizer" onmousedown="startRowResize(event,${di})"></div>
+      </td>`;
+    activos.forEach(obj=>{
+      const cell=getCell(di,obj.id);
+      const isConf=conf[`${di}-${obj.id}`];
+      const tieneDato=!!(cell.nombre||cell.horario);
+      const clsTd=isConf?'es-conflict':tieneDato?'tiene-dato':'';
+      const autoNombre=calcAutoValor(obj,di,d,dias).nombre;
+      const esManual=cell.nombre&&cell.nombre!==autoNombre;
+      const clsNombre=cell.nombre?(isConf?'conflict':esManual?'manual':''):'vacia';
+      const clsH=cell.horario?'lleno':'';
+      const nomContent=(cell.nombre||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      const placeholder=cell.nombre?'':'<span class="cn-placeholder">—</span>';
+      html+=`<td class="${clsTd}" data-di="${di}" data-id="${obj.id}">
+        <div class="celda-wrap">
+          <input type="text" class="celda-horario ${clsH}"
+            data-di="${di}" data-id="${obj.id}" data-campo="horario"
+            placeholder="07-14"
+            oninput="onCeldaInput(${di},${obj.id},'horario',this.value)"
+            onkeydown="onHorarioKeydown(event,${di},${obj.id})"
+            value="${(cell.horario||'').replace(/"/g,'&quot;').replace(/</g,'&lt;')}"
+            title="Horario · Enter o ↓ baja al nombre">
+          <div class="celda-nombre ${clsNombre}"
+            contenteditable="true"
+            data-di="${di}" data-id="${obj.id}" data-campo="nombre"
+            oninput="onNombreInput(${di},${obj.id},this)"
+            onblur="onCeldaBlur(${di},${obj.id})"
+            onfocus="selectAllDiv(this)"
+            onkeydown="onCeldaKeydown(event,${di},${obj.id})"
+            title="Nombres (uno por línea para varios) · Enter confirma y baja · Flechas para moverte"
+            spellcheck="false">${nomContent||placeholder}</div>
+        </div>
+      </td>`;
+    });
+    html+='</tr>';
+  });
+
+  html+='</tbody></table>';
+  document.getElementById('gwrap').innerHTML=html;
+  setTimeout(()=>{autoResizeAll();colorearEtiquetas();aplicarColWidths();aplicarRowHeights();}, 0);
+}
+
+// ══════════════════════
+//  AUTO RESIZE TEXTAREA
+// ══════════════════════
+function autoResize(el){if(!el)return;} // no-op for contenteditable
+function autoResizeAll(){} // no-op - contenteditable auto-sizes
+
+// Get text from contenteditable (strips HTML, handles placeholder)
+function getDivText(el){
+  if(!el) return '';
+  // Remove placeholder spans
+  const clone=el.cloneNode(true);
+  clone.querySelectorAll('.cn-placeholder').forEach(s=>s.remove());
+  // Replace <br> with \n
+  return clone.innerHTML.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').trim();
+}
+
+function selectAllDiv(el){
+  setTimeout(()=>{
+    // Remove placeholder on focus
+    el.querySelectorAll('.cn-placeholder').forEach(s=>s.remove());
+    const range=document.createRange();
+    const sel=window.getSelection();
+    range.selectNodeContents(el);
+    sel.removeAllRanges();
+    sel.addRange(range);
+  },0);
+}
+
+function setDivText(el, text){
+  if(!el) return;
+  if(!text){
+    el.innerHTML='<span class="cn-placeholder">—</span>';
+  } else {
+    el.innerHTML=text.replace(/\n/g,'<br>').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    // Fix: innerHTML was already escaped above, redo correctly
+    el.innerHTML=text.split('\n').map(l=>l.replace(/&/g,'&amp;').replace(/</g,'&lt;')).join('<br>');
+  }
+}
+
+// Called on input in contenteditable div
+function onNombreInput(di,id,el){
+  const val=getDivText(el).toUpperCase();
+  setCell(di,id,'nombre',val);
+  // Update class
+  const autoNombre=calcAutoValor(S.objetivos.find(o=>o.id===id)||{tipo:'manual',personas:[]},di,getDias()[di],getDias()).nombre;
+  const esManual=val&&val!==autoNombre;
+  el.className='celda-nombre '+(val?esManual?'manual':'':'vacia');
+  const td=el.closest('td');
+  if(td) td.className=val?'tiene-dato':'';
+  autoGuardar();
+  syncPlanillaSheets(); // sync a Sheets también
+}
+
+// Helper: find nombre div
+function getNombreEl(di,id){
+  return document.querySelector(`div.celda-nombre[data-di="${di}"][data-id="${id}"]`);
+}
+
+
+
+// ══════════════════════
+//  NAVEGACIÓN CON TECLADO
+// ══════════════════════
+
+// Devuelve la lista ordenada de objetivos activos (mismo orden que columnas en pantalla)
+function getObjetivosOrdenVisual(){
+  return S.objetivos.filter(o=>o.activo);
+}
+
+function moverFoco(di, objId, dir){
+  const dias=getDias();
+  const activos=getObjetivosOrdenVisual();
+  const colIdx=activos.findIndex(o=>o.id===objId);
+  if(colIdx<0) return;
+
+  let nuevoDi=di, nuevoCol=colIdx;
+  if(dir==='down')  nuevoDi=Math.min(dias.length-1, di+1);
+  if(dir==='up')    nuevoDi=Math.max(0, di-1);
+  if(dir==='right') nuevoCol=Math.min(activos.length-1, colIdx+1);
+  if(dir==='left')  nuevoCol=Math.max(0, colIdx-1);
+
+  const nuevoObjId=activos[nuevoCol].id;
+  const target=getNombreEl(nuevoDi,nuevoObjId);
+  if(target){
+    target.focus();
+    selectAllDiv(target);
+  }
+}
+
+// Enter / flechas en el HORARIO (input)
+function onHorarioKeydown(e, di, objId){
+  if(e.key==='Enter'){
+    e.preventDefault();
+    // Bajar al campo nombre de la misma celda
+    const nombreEl=getNombreEl(di,objId);
+    if(nombreEl){ nombreEl.focus(); selectAllDiv(nombreEl); }
+    return;
+  }
+  if(e.key==='ArrowDown'){
+    e.preventDefault();
+    const nombreEl=getNombreEl(di,objId);
+    if(nombreEl){ nombreEl.focus(); selectAllDiv(nombreEl); }
+    return;
+  }
+  if(e.key==='ArrowRight' && e.target.selectionStart===e.target.value.length){
+    e.preventDefault();
+    moverFocoHorario(di,objId,'right');
+  }
+  if(e.key==='ArrowLeft' && e.target.selectionStart===0){
+    e.preventDefault();
+    moverFocoHorario(di,objId,'left');
+  }
+}
+
+function moverFocoHorario(di,objId,dir){
+  const activos=getObjetivosOrdenVisual();
+  const colIdx=activos.findIndex(o=>o.id===objId);
+  if(colIdx<0) return;
+  let nuevoCol=colIdx;
+  if(dir==='right') nuevoCol=Math.min(activos.length-1,colIdx+1);
+  if(dir==='left')  nuevoCol=Math.max(0,colIdx-1);
+  const nuevoObjId=activos[nuevoCol].id;
+  const target=document.querySelector(`input.celda-horario[data-di="${di}"][data-id="${nuevoObjId}"]`);
+  if(target){ target.focus(); target.select(); }
+}
+
+// Enter / flechas en el NOMBRE (contenteditable)
+function onCeldaKeydown(e, di, objId){
+  // Enter SIN shift → confirma (dispara blur/chequeo) y baja a la fila siguiente
+  if(e.key==='Enter' && !e.shiftKey){
+    e.preventDefault();
+    e.target.blur(); // dispara onCeldaBlur → chequeo de repetidos
+    setTimeout(()=>moverFoco(di,objId,'down'), 60); // pequeño delay para que el confirm (si aparece) no se pise
+    return;
+  }
+  // Shift+Enter → salto de línea normal (para poner varios nombres)
+  if(e.key==='Enter' && e.shiftKey){
+    return; // dejar comportamiento normal del navegador
+  }
+  // Escape → cancelar edición y salir
+  if(e.key==='Escape'){
+    e.preventDefault();
+    e.target.blur();
+    return;
+  }
+  // Flechas SOLO si el cursor está al principio/final del texto (para no romper edición normal)
+  const sel=window.getSelection();
+  const text=getDivText(e.target);
+  const atStart = sel.anchorOffset===0 && sel.focusOffset===0;
+  const atEnd = text.length===0 || (sel.anchorOffset===sel.focusNode?.textContent?.length);
+
+  if(e.key==='ArrowDown' && (text.indexOf('\n')===-1)){
+    e.preventDefault();
+    e.target.blur();
+    setTimeout(()=>moverFoco(di,objId,'down'), 60);
+    return;
+  }
+  if(e.key==='ArrowUp' && (text.indexOf('\n')===-1)){
+    e.preventDefault();
+    e.target.blur();
+    setTimeout(()=>moverFoco(di,objId,'up'), 60);
+    return;
+  }
+  if(e.key==='ArrowRight' && atEnd){
+    e.preventDefault();
+    e.target.blur();
+    setTimeout(()=>moverFoco(di,objId,'right'), 60);
+    return;
+  }
+  if(e.key==='ArrowLeft' && atStart){
+    e.preventDefault();
+    e.target.blur();
+    setTimeout(()=>moverFoco(di,objId,'left'), 60);
+    return;
+  }
+  // Tab → moverse a la derecha (comportamiento natural ya lo hace, pero forzamos por las dudas)
+}
+
+
+function onCeldaInput(di,id,campo,val){
+  const valU=campo==='nombre'?val.toUpperCase():val.trim();
+  setCell(di,id,campo,valU);
+  autoGuardar();
+  if(campo==='horario') syncPlanillaSheets();
+  const selector=campo==='horario'?`input[data-di="${di}"][data-id="${id}"][data-campo="horario"]`:`textarea[data-di="${di}"][data-id="${id}"][data-campo="nombre"]`;
+  const ta=document.querySelector(selector);
+  if(!ta) return;
+  if(campo==='horario'){
+    ta.className='celda-horario'+(val.trim()?' lleno':'');
+  }
+}
+
+// Al salir de la celda — chequea nombre completo exacto
+function onCeldaBlur(di,id){
+  const cell=getCell(di,id);
+  if(!cell.nombre||!cell.nombre.trim()) return;
+  const dias=getDias();
+  const conf=detectConflicts(dias);
+  const isConf=conf[`${di}-${id}`];
+
+  if(isConf){
+    const activos=S.objetivos.filter(o=>o.activo);
+    const nombresNuevos=extraerNombres(cell.nombre);
+    const chocaCon=[];
+    activos.forEach(obj=>{
+      if(obj.id===id) return;
+      const otroCell=getCell(di,obj.id);
+      if(!otroCell.nombre) return;
+      const otrosNombres=extraerNombres(otroCell.nombre);
+      nombresNuevos.forEach(na=>{
+        otrosNombres.forEach(nb=>{
+          if(na===nb) chocaCon.push(`"${na}" también está en ${obj.nombre}`);
+        });
+      });
+    });
+    if(chocaCon.length>0){
+      const msg=`⚠️ CONFLICTO DETECTADO:\n\n${[...new Set(chocaCon)].join('\n')}\n\n¿Querés continuar igual?`;
+      if(!confirm(msg)){
+        setCell(di,id,'nombre','');
+        const ta=document.querySelector(`textarea[data-di="${di}"][data-id="${id}"][data-campo="nombre"]`);
+        if(ta){ta.value='';autoResize(ta);ta.className='celda-nombre vacia';const td=ta.closest('td');if(td)td.className='';}
+        document.getElementById('conflictBanner').className='conflict-banner';
+        return;
+      }
+    }
+  }
+
+  // Actualizar colores
+  const ta=document.querySelector(`textarea[data-di="${di}"][data-id="${id}"][data-campo="nombre"]`);
+  if(ta){
+    const autoNombre=calcAutoValor(S.objetivos.find(o=>o.id===id)||{tipo:'manual',personas:[]},di,dias[di],dias).nombre;
+    const valU=cell.nombre.trim().toUpperCase();
+    const esManual=valU&&valU!==autoNombre;
+    ta.className='celda-nombre '+(valU?(isConf?'conflict':esManual?'manual':''):'vacia');
+    const td=ta.closest('td');
+    if(td) td.className=isConf?'es-conflict':valU?'tiene-dato':'';
+  }
+  document.getElementById('conflictBanner').className='conflict-banner'+(Object.keys(conf).length>0?' visible':'');
+  colorearEtiquetas();
+}
+
+// ══════════════════════
+//  LIMPIAR GRILLA
+// ══════════════════════
+function limpiarGrilla(){
+  if(!confirm('¿Limpiar toda la planilla?\n\nSe borran TODOS los datos ingresados. Esta acción no se puede deshacer.'))return;
+  S.celdas={};
+  localStorage.removeItem(AUTOSAVE_KEY);
+  prefillAuto();
+  renderGrilla();
+  const ind=document.getElementById('autoSaveIndicator');
+  if(ind){ind.textContent='🗑 Planilla limpiada';ind.className='';}
+}
+
+// ══════════════════════
+//  OBJETIVOS
+// ══════════════════════
+function renderObjs(){
+  const tl={'manual':'Manual','1x2':'1×2','lv':'Lun-Vie','domingo':'Domingos'};
+  document.getElementById('listaObj').innerHTML=S.objetivos.map((o,i)=>`
+    <div class="obj-item ${o.activo?'':'off'}">
+      <div class="obj-head">
+        <div class="toggle ${o.activo?'on':''}" onclick="togObj(${i})"></div>
+        <div class="obj-nombre" title="${o.nombre}">${o.nombre}</div>
+        <div class="tipo-badge">${tl[o.tipo]||o.tipo}</div>
+        <button class="btn bo btn-xs" onclick="editarObj(${i})">✏️</button>
+        <button class="btn bd btn-xs" onclick="eliminarObj(${i})">🗑</button>
+      </div>
+      ${o.tipo!=='manual'&&o.personas.length?`<div style="font-size:9px;color:var(--text2);margin-top:3px">${o.personas.map((p,pi)=>`<span style="color:${pi===0?'var(--accent)':'var(--primary)'}">${p}</span>`).join(' → ')}</div>`:''}
+    </div>`).join('');
+}
+
+function abrirObj(){
+  objEditIdx=null; tmpP=[]; tmpActivo=true;
+  document.getElementById('mObjT').textContent='Nuevo Objetivo';
+  document.getElementById('oNom').value='';
+  document.getElementById('oTipo').value='manual';
+  document.getElementById('oHin').value='07:00';
+  document.getElementById('oHout').value='13:00';
+  document.getElementById('oTog').className='toggle on';
+  document.getElementById('oTogLbl').textContent='Activo esta quincena';
+  tipoUI(); renderPicker(); renderChips();
+  document.getElementById('mObj').classList.add('open');
+  setTimeout(()=>document.getElementById('oNom').focus(),100);
+}
+
+function editarObj(i){
+  const o=S.objetivos[i];
+  objEditIdx=i; tmpP=[...o.personas]; tmpActivo=o.activo;
+  document.getElementById('mObjT').textContent='Editar: '+o.nombre;
+  document.getElementById('oNom').value=o.nombre;
+  document.getElementById('oTipo').value=o.tipo;
+  document.getElementById('oHin').value=o.hIn||'07:00';
+  document.getElementById('oHout').value=o.hOut||'13:00';
+  document.getElementById('oTog').className='toggle '+(o.activo?'on':'');
+  document.getElementById('oTogLbl').textContent=o.activo?'Activo esta quincena':'Inactivo esta quincena';
+  tipoUI(); renderPicker(); renderChips();
+  document.getElementById('mObj').classList.add('open');
+}
+
+function tipoUI(){
+  const t=document.getElementById('oTipo').value;
+  document.getElementById('oHorWrap').style.display=t==='lv'?'flex':'none';
+  document.getElementById('oPerWrap').style.display=t==='manual'?'none':'block';
+}
+function renderPicker(){
+  document.getElementById('oPicker').innerHTML=S.empleados.map(e=>
+    `<div class="pbtn ${tmpP.includes(e)?'sel':''}" onclick="togP('${e}')" oncontextmenu="event.preventDefault();quitarEmpleadoGeneral('${e}')" title="Clic: agregar/quitar de esta lista · Clic derecho: eliminar empleado del sistema">${e}</div>`).join('');
+}
+function renderChips(){
+  document.getElementById('oChips').innerHTML=tmpP.map((p,i)=>
+    `<div class="pchip ${i===0?'a':''}" draggable="true" data-idx="${i}"
+      ondragstart="ds(event)" ondragover="dov(event)" ondrop="dp(event,${i})">
+      ${i===0?'🟠 ':''}${p}<span class="cx" onclick="rmP('${p}')">✕</span>
+    </div>`).join('');
+}
+function togP(n){const i=tmpP.indexOf(n);i>=0?tmpP.splice(i,1):tmpP.push(n);renderPicker();renderChips();}
+function rmP(n){tmpP=tmpP.filter(x=>x!==n);renderPicker();renderChips();}
+
+// ── Agregar empleado nuevo directo desde el modal de objetivo ──
+function agregarEmpInline(){
+  const input=document.getElementById('nuevoEmpInline');
+  const nombre=input.value.trim().toUpperCase();
+  if(!nombre){input.focus();return;}
+  if(S.empleados.includes(nombre)){
+    alert(`"${nombre}" ya existe en la lista de empleados.`);
+    input.value='';
+    return;
+  }
+  S.empleados.push(nombre);
+  input.value='';
+  renderPicker();
+  // Si querés que se agregue automáticamente a la rotación de este objetivo:
+  if(confirm(`✅ "${nombre}" agregado al sistema.\n\n¿Querés sumarlo también a la rotación de este objetivo ahora?`)){
+    tmpP.push(nombre);
+    renderPicker();
+    renderChips();
+  }
+  // Actualizar selects de disponibilidad también
+  poblarSelDisp();
+  poblarHistEmp();
+  input.focus();
+}
+
+// ── Eliminar empleado de la lista general (clic derecho en el picker) ──
+function quitarEmpleadoGeneral(nombre){
+  if(!confirm(`¿Eliminar a "${nombre}" de la lista general de empleados?\n\nEsto no borra los datos históricos que ya tenga cargados (planilla, ausencias), solo deja de aparecer en los selectores.`)) return;
+  S.empleados=S.empleados.filter(e=>e!==nombre);
+  tmpP=tmpP.filter(e=>e!==nombre);
+  renderPicker();
+  renderChips();
+  poblarSelDisp();
+  poblarHistEmp();
+}
+
+function ds(e){dsrc=parseInt(e.currentTarget.dataset.idx);}
+function dov(e){e.preventDefault();}
+function dp(e,ti){
+  e.preventDefault();if(dsrc===null||dsrc===ti)return;
+  const a=[...tmpP];const[m]=a.splice(dsrc,1);a.splice(ti,0,m);tmpP=a;renderChips();renderPicker();dsrc=null;
+}
+function togObjM(){tmpActivo=!tmpActivo;document.getElementById('oTog').className='toggle '+(tmpActivo?'on':'');document.getElementById('oTogLbl').textContent=tmpActivo?'Activo esta quincena':'Inactivo esta quincena';}
+function togObj(i){S.objetivos[i].activo=!S.objetivos[i].activo;renderObjs();renderGrilla();}
+function eliminarObj(i){if(!confirm(`¿Eliminar "${S.objetivos[i].nombre}"?`))return;S.objetivos.splice(i,1);renderObjs();renderGrilla();}
+function guardarObj(){
+  const nombre=document.getElementById('oNom').value.trim().toUpperCase();
+  if(!nombre){alert('Ingresá un nombre.');return;}
+  const tipo=document.getElementById('oTipo').value;
+  const hIn=document.getElementById('oHin').value;
+  const hOut=document.getElementById('oHout').value;
+  const obj={nombre,tipo,personas:[...tmpP],activo:tmpActivo,hIn,hOut};
+  if(objEditIdx!==null){obj.id=S.objetivos[objEditIdx].id;S.objetivos[objEditIdx]=obj;}
+  else{obj.id=S.nextId++;S.objetivos.push(obj);}
+  renderObjs();cerrarM('mObj');
+  prefillAuto();renderGrilla();
+}
+
+// ══════════════════════
+//  CORRELATIVIDAD
+// ══════════════════════
+function calcNextStart(obj){
+  const dias=getDias();if(!dias.length||!obj.personas.length)return obj.personas[0]||'';
+  const n=obj.personas.length;
+  if(obj.tipo==='1x2') return obj.personas[dias.length%n];
+  if(obj.tipo==='lv'){let h=0;dias.forEach(d=>{if(d.getDay()>=1&&d.getDay()<=5)h++;});return obj.personas[h%n];}
+  if(obj.tipo==='domingo'){let s=dias.filter(d=>d.getDay()===0).length;return obj.personas[s%n];}
+  return obj.personas[0];
+}
+function abrirCorr(){
+  if(!S.periodo.ini){alert('Primero configurá el período actual.');return;}
+  const autos=S.objetivos.filter(o=>o.activo&&o.tipo!=='manual'&&o.personas.length>1);
+  let html='';
+  if(!autos.length) html='<p style="color:var(--text3);font-size:12px">No hay objetivos automáticos con rotación.</p>';
+  else html=`<div style="background:#e8f8f0;border:1px solid #a0dbb8;border-radius:6px;padding:10px 12px;margin-bottom:10px">
+    <div style="font-size:12px;font-weight:700;color:#1a7a45;margin-bottom:8px">¿Quién arranca la próxima quincena?</div>
+    ${autos.map(o=>{
+      const sig=calcNextStart(o);
+      const opts=o.personas.map((p,i)=>`<option value="${i}" ${p===sig?'selected':''}>${p}</option>`).join('');
+      return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:11px">
+        <span style="flex:1;font-weight:600">${o.nombre}</span>
+        <select id="corr_${o.id}" style="flex:1.5;padding:3px 5px;font-size:11px">${opts}</select>
+      </div>`;
+    }).join('')}
+  </div>`;
+  document.getElementById('corrContent').innerHTML=html;
+  const fin=pf(S.periodo.fin);
+  const ni=new Date(fin);ni.setDate(ni.getDate()+1);
+  const nf=new Date(ni);
+  if(ni.getDate()<=15) nf.setDate(15); else{nf.setMonth(nf.getMonth()+1);nf.setDate(0);}
+  const fmt=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  document.getElementById('cIni').value=fmt(ni);
+  document.getElementById('cFin').value=fmt(nf);
+  document.getElementById('mCorr').classList.add('open');
+}
+function aplicarCorr(){
+  const ni=document.getElementById('cIni').value;
+  const nf=document.getElementById('cFin').value;
+  if(!ni||!nf||ni>nf){alert('Revisá las fechas.');return;}
+  S.objetivos.forEach(o=>{
+    if(!o.activo||o.tipo==='manual'||o.personas.length<=1)return;
+    const sel=document.getElementById(`corr_${o.id}`);
+    if(!sel)return;
+    const idx=parseInt(sel.value);
+    if(idx>0){const r=[...o.personas.slice(idx),...o.personas.slice(0,idx)];o.personas=r;}
+  });
+  S.celdas={};
+  S.periodo={ini:ni,fin:nf};
+  document.getElementById('fini').value=ni;
+  document.getElementById('ffin').value=nf;
+  const d1=pf(ni),d2=pf(nf),cant=Math.round((d2-d1)/864e5)+1;
+  document.getElementById('pres').textContent=`${fmtL(d1)} al ${fmtL(d2)} · ${cant} días`;
+  document.getElementById('hperiodo').textContent=`${fmtC(d1)} → ${fmtC(d2)}`;
+  cerrarM('mCorr'); renderObjs(); prefillAuto(); renderGrilla();
+}
+
+// ══════════════════════
+//  PDF — limpio, sin doble dibujo
+// ══════════════════════
+function exportarPDF(){
+  if(!S.periodo.ini){alert('Configurá el período primero.');return;}
+  const{jsPDF}=window.jspdf;
+  const dias=getDias();
+  const activos=S.objetivos.filter(o=>o.activo);
+  const d1=pf(S.periodo.ini),d2=pf(S.periodo.fin);
+  const nCols=activos.length;
+  const margen=7;
+  // Oficio apaisado: 356 × 216 mm
+  const PW=356,PH=216;
+  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:[PW,PH]});
+
+  // ── Encabezado ──
+  doc.setFillColor(26,79,138);
+  doc.rect(0,0,PW,18,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(11);
+  doc.text('D.G.C.O.G.J. — Distrito Judicial N°5 · Rafaela',margen,7);
+  doc.setFontSize(8.5);
+  doc.text(`PLANILLA DE TURNOS — ${fmtL(d1).toUpperCase()} AL ${fmtL(d2).toUpperCase()}`,margen,14);
+  doc.setTextColor(0,0,0);
+
+  // ── Datos: horario y nombre SEPARADOS en dos campos ──
+  // Guardamos objetos para usarlos en didDrawCell
+  const cellData = {}; // 'ri-ci' → {hor, nom, finde}
+  const head=[['DÍA','FECHA',...activos.map(o=>o.nombre)]];
+  const body=dias.map((d,di)=>{
+    const dow=d.getDay();
+    return[DIASC[dow], fmtC(d), ...activos.map((obj,oi)=>{
+      const cell=getCell(di,obj.id);
+      const hor=(cell.horario||'').trim();
+      const nom=(cell.nombre||'').replace(/\n/g,' / ').trim();
+      cellData[`${di}-${oi+2}`]={hor,nom,finde:dow===0||dow===6};
+      // Texto plano para que autoTable calcule la altura
+      return nom||hor||'';
+    })];
+  });
+
+  const usable=PW-margen*2;
+  const wDia=12,wFecha=13,wCol=(usable-wDia-wFecha)/nCols;
+  const colStyles={
+    0:{cellWidth:wDia,fontStyle:'bold',halign:'center'},
+    1:{cellWidth:wFecha,halign:'center'},
+  };
+  activos.forEach((_,i)=>{colStyles[i+2]={cellWidth:wCol,halign:'center'};});
+
+  // Altura de fila fija para que quepan horario + nombre
+  const rowH=14;
+
+  doc.autoTable({
+    head,body,
+    startY:20,
+    margin:{left:margen,right:margen},
+    theme:'grid',
+    styles:{
+      fontSize:8,
+      cellPadding:{top:1,right:1,bottom:1,left:1},
+      halign:'center',
+      valign:'middle',
+      overflow:'hidden',
+      lineColor:[150,168,200],
+      lineWidth:0.35,
+      minCellHeight:rowH,
+    },
+    headStyles:{
+      fillColor:[26,79,138],textColor:255,fontStyle:'bold',fontSize:7.5,
+      cellPadding:{top:3,right:1,bottom:3,left:1},minCellHeight:8,
+    },
+    columnStyles:colStyles,
+    didParseCell(data){
+      if(data.section!=='body') return;
+      // Fondo finde
+      const cd=cellData[`${data.row.index}-${data.column.index}`];
+      if(cd?.finde) data.cell.styles.fillColor=[255,244,228];
+      // Ocultar texto automático en columnas de objetivos — lo dibujamos manualmente
+      if(data.column.index>=2) data.cell.styles.textColor=[255,255,255]; // blanco = invisible
+      // Columna día
+      if(data.column.index===0){
+        data.cell.styles.fontSize=9;
+        data.cell.styles.fontStyle='bold';
+        data.cell.styles.textColor=cd?.finde?[180,70,0]:[26,79,138];
+      }
+    },
+    didDrawCell(data){
+      if(data.section!=='body'||data.column.index<2) return;
+      const cd=cellData[`${data.row.index}-${data.column.index}`];
+      if(!cd) return;
+      const{x,y,width,height}=data.cell;
+
+      // Detectar etiqueta especial
+      const txtUpper=(cd.nom||cd.hor).toUpperCase();
+      const etqHit=etiquetas.find(e=>txtUpper.includes(e.texto.toUpperCase()));
+      let nomColor=[13,34,68]; // azul oscuro por defecto
+      if(etqHit){
+        const hex=etqHit.color.replace('#','');
+        nomColor=[parseInt(hex.slice(0,2),16),parseInt(hex.slice(2,4),16),parseInt(hex.slice(4,6),16)];
+      }
+
+      // ── HORARIO: arriba, suave, pequeño ──
+      if(cd.hor){
+        doc.setFont('helvetica','normal');
+        doc.setFontSize(6);
+        doc.setTextColor(100,130,180); // azul suave
+        const horLines=doc.splitTextToSize(cd.hor, width-2);
+        doc.text(horLines, x+width/2, y+3.5, {align:'center'});
+
+        // Línea separadora fina
+        doc.setDrawColor(180,200,230);
+        doc.setLineWidth(0.2);
+        const sepY=y+(cd.nom?5.5:height/2);
+        doc.line(x+2, sepY, x+width-2, sepY);
+      }
+
+      // ── NOMBRE: centrado verticalmente en el espacio restante ──
+      if(cd.nom){
+        doc.setFont('helvetica','bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(...nomColor);
+        const nomLines=doc.splitTextToSize(cd.nom, width-2);
+        const topOfName=cd.hor?6.5:0;
+        const spaceForName=height-topOfName;
+        const lineH=4;
+        const totalTextH=nomLines.length*lineH;
+        const startY=y+topOfName+(spaceForName-totalTextH)/2+lineH*0.8;
+        doc.text(nomLines, x+width/2, Math.max(y+topOfName+3, startY), {align:'center'});
+      }
+    }
+  });
+
+  // ── Pie ──
+  doc.setFontSize(6.5);doc.setTextColor(140,140,140);doc.setFont('helvetica','normal');
+  const hoy=new Date();
+  doc.text(`Generado el ${hoy.getDate()}/${hoy.getMonth()+1}/${hoy.getFullYear()} — D.G.C.O.G.J. Rafaela`,margen,PH-3);
+  doc.save(`planilla_${d1.getDate()}-${d2.getDate()}_${MESES[d1.getMonth()]}_${d1.getFullYear()}.pdf`);
+}
+
+// ══════════════════════
+//  GUARDAR / HISTORIAL
+// ══════════════════════
+const STORAGE_KEY='dgcogj_planillas';
+
+function cargarHistorial(){
+  try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');}
+  catch{return [];}
+}
+function guardarHistorial(arr){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(arr));
+}
+
+// ══════════════════════
+//  GUARDAR RÁPIDO (sin preguntar nombre)
+// ══════════════════════
+function guardarRapido(){
+  // Si no tiene nombre todavía, pedir uno la primera vez
+  if(!S.nombre_version){
+    abrirGuardar();
+    return;
+  }
+
+  // Sincronizar celdas actuales
+  document.querySelectorAll('div.celda-nombre[data-di][data-id]').forEach(el=>{
+    const di=parseInt(el.dataset.di),id=parseInt(el.dataset.id);
+    if(!isNaN(di)&&!isNaN(id)){
+      if(!S.celdas[di])S.celdas[di]={};
+      if(!S.celdas[di][id])S.celdas[di][id]={horario:'',nombre:''};
+      S.celdas[di][id].nombre=getDivText(el).toUpperCase();
+    }
+  });
+  document.querySelectorAll('input.celda-horario[data-di][data-id]').forEach(el=>{
+    const di=parseInt(el.dataset.di),id=parseInt(el.dataset.id);
+    if(!isNaN(di)&&!isNaN(id)){
+      if(!S.celdas[di])S.celdas[di]={};
+      if(!S.celdas[di][id])S.celdas[di][id]={horario:'',nombre:''};
+      S.celdas[di][id].horario=el.value||'';
+    }
+  });
+
+  const nombre=S.nombre_version;
+  const versionId=S.version_id||('v_'+Date.now());
+  S.version_id=versionId;
+
+  // Guardar en historial local
+  const hist=cargarHistorial();
+  const existe=hist.findIndex(x=>x.version_id===versionId);
+  const snapshot={
+    nombre, version_id:versionId,
+    fecha: new Date().toISOString(),
+    periodo: {...S.periodo},
+    objetivos: JSON.parse(JSON.stringify(S.objetivos)),
+    celdas: JSON.parse(JSON.stringify(S.celdas)),
+    empleados: [...S.empleados],
+  };
+  if(existe>=0) hist[existe]=snapshot;
+  else hist.unshift(snapshot);
+  if(hist.length>50) hist.splice(50);
+  guardarHistorial(hist);
+
+  // Autoguardado local
+  _ejecutarAutoguardado();
+
+  // Sheets
+  if(SHEETS_URL){
+    syncPlanillaSheets();
+    if(typeof guardarEnSheets==='function') guardarEnSheets(nombre, snapshot);
+  }
+
+  // Indicador visual
+  const ind=document.getElementById('autoSaveIndicator');
+  if(ind){
+    const ts=new Date();
+    ind.textContent=`✓ Guardado ${String(ts.getHours()).padStart(2,'0')}:${String(ts.getMinutes()).padStart(2,'0')}:${String(ts.getSeconds()).padStart(2,'0')}`;
+    ind.className='autosave-ok';
+  }
+  actualizarSelectorPlanillas();
+}
+
+function abrirGuardar(){
+  if(!S.periodo.ini){alert('Primero configurá el período.');return;}
+  const d1=pf(S.periodo.ini),d2=pf(S.periodo.fin);
+  const sugerido=`${fmtL(d1)} al ${fmtL(d2)}`;
+  document.getElementById('gNombre').value=sugerido;
+  const activos=S.objetivos.filter(o=>o.activo);
+  document.getElementById('gPreview').innerHTML=
+    `<b>Período:</b> ${sugerido}<br>
+     <b>Objetivos activos:</b> ${activos.map(o=>o.nombre).join(', ')}<br>
+     <b>Días cargados:</b> ${getDias().length}`;
+  document.getElementById('mGuardar').classList.add('open');
+  setTimeout(()=>{
+    const el=document.getElementById('gNombre');
+    el.focus();el.select();
+  },100);
+}
+
+function confirmarGuardar(){
+  const nombre=document.getElementById('gNombre').value.trim();
+  if(!nombre){alert('Ingresá un nombre para la planilla.');return;}
+  const hist=cargarHistorial();
+  // Verificar si ya existe con ese nombre
+  const existe=hist.findIndex(h=>h.nombre===nombre);
+  if(existe>=0){
+    if(!confirm(`Ya existe una planilla con el nombre "${nombre}". ¿Sobreescribir?`))return;
+    hist.splice(existe,1);
+  }
+  const versionId = S.version_id || ('v_'+Date.now());
+  S.version_id = versionId;
+  S.nombre_version = nombre;
+  const snapshot={
+    nombre,
+    version_id: versionId,
+    fecha: new Date().toISOString(),
+    periodo: {...S.periodo},
+    objetivos: JSON.parse(JSON.stringify(S.objetivos)),
+    celdas: JSON.parse(JSON.stringify(S.celdas)),
+    empleados: [...S.empleados],
+  };
+  hist.unshift(snapshot);
+  if(hist.length>50) hist.splice(50);
+  guardarHistorial(hist);
+  // Guardar en Sheets (historial + planilla activa)
+  if(SHEETS_URL){
+    Promise.all([
+      guardarEnSheets(nombre, snapshot),
+      sheetsPost('guardarPlanilla',{
+        version_id: versionId,
+        nombre_version: nombre,
+        periodo_ini: S.periodo.ini,
+        periodo_fin: S.periodo.fin,
+        celdas: S.celdas
+      })
+    ]).then(([hOk,pOk])=>{
+      if(hOk&&pOk) alert(`✅ "${nombre}" guardada en Sheets y localmente.\n\nID: ${versionId}`);
+      else alert(`✅ "${nombre}" guardada localmente. Revisá la conexión con Sheets.`);
+    });
+  } else {
+    alert(`✅ Planilla "${nombre}" guardada correctamente.`);
+  }
+  _ejecutarAutoguardado();
+  actualizarSelectorPlanillas();
+  cerrarM('mGuardar');
+}
+
+function abrirHistorial(){
+  const hist=cargarHistorial();
+  const el=document.getElementById('historialLista');
+  if(!hist.length){
+    el.innerHTML='<div style="text-align:center;padding:30px;color:var(--text3)"><div style="font-size:36px">📭</div><p style="margin-top:8px">No hay planillas guardadas todavía.</p></div>';
+  } else {
+    el.innerHTML=hist.map((h,i)=>{
+      const fecha=new Date(h.fecha);
+      const fmtFecha=`${fecha.getDate()}/${fecha.getMonth()+1}/${fecha.getFullYear()} ${String(fecha.getHours()).padStart(2,'0')}:${String(fecha.getMinutes()).padStart(2,'0')}`;
+      const d1=pf(h.periodo.ini),d2=pf(h.periodo.fin);
+      const objs=h.objetivos.filter(o=>o.activo).map(o=>o.nombre).join(', ');
+      return `<div style="border:1.5px solid var(--border);border-radius:var(--rs);padding:12px 14px;margin-bottom:10px;background:var(--surface2)">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+          <div style="flex:1">
+            <div style="font-weight:700;font-size:13px;color:var(--primary)">${h.nombre}</div>
+            <div style="font-size:10px;color:var(--text3)">Guardada el ${fmtFecha}</div>
+          </div>
+          <button class="btn bp btn-sm" onclick="cargarPlanilla(${i})">📂 Cargar</button>
+          <button class="btn bd btn-sm" onclick="eliminarPlanilla(${i})">🗑</button>
+        </div>
+        <div style="font-size:11px;color:var(--text2)">
+          📅 ${fmtL(d1)} al ${fmtL(d2)} &nbsp;·&nbsp; ${h.objetivos.filter(o=>o.activo).length} objetivos
+        </div>
+        <div style="font-size:10px;color:var(--text3);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${objs}</div>
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('mHistorial').classList.add('open');
+}
+
+function cargarComoCopia(i){
+  const hist=cargarHistorial();
+  const h=hist[i];
+  if(!h)return;
+  if(!confirm(`¿Cargar "${h.nombre}" como COPIA NUEVA?\n\nSe va a crear una versión nueva independiente. El original queda guardado igual en el historial.`))return;
+  S.periodo={...h.periodo};
+  S.objetivos=JSON.parse(JSON.stringify(h.objetivos));
+  S.celdas=JSON.parse(JSON.stringify(h.celdas));
+  if(h.empleados&&h.empleados.length) S.empleados=[...h.empleados];
+  // ID nuevo para no pisar el original
+  S.version_id='v_'+Date.now();
+  S.nombre_version='Copia de '+h.nombre;
+  S.nextId=Math.max(...S.objetivos.map(o=>o.id),S.nextId)+1;
+  document.getElementById('fini').value=S.periodo.ini;
+  document.getElementById('ffin').value=S.periodo.fin;
+  const d1=pf(S.periodo.ini),d2=pf(S.periodo.fin),cant=Math.round((d2-d1)/864e5)+1;
+  document.getElementById('pres').textContent=`${fmtL(d1)} al ${fmtL(d2)} · ${cant} días`;
+  document.getElementById('hperiodo').textContent=`${fmtC(d1)} → ${fmtC(d2)}`;
+  cerrarM('mHistorial');
+  renderObjs();renderGrilla();
+  _ejecutarAutoguardado();
+  alert(`✅ Copia cargada como versión nueva.\nNombre: "${S.nombre_version}"\n\nCuando guardes, se creará como entrada nueva en el historial.`);
+  showMainTab('planilla');
+}
+
+function cargarPlanilla(i){
+  const hist=cargarHistorial();
+  const h=hist[i];
+  if(!h) return;
+
+  // Guardar la planilla actual automáticamente antes de cambiar
+  if(S.periodo.ini && S.version_id){
+    // Sincronizar divs antes de guardar
+    document.querySelectorAll('div.celda-nombre[data-di][data-id]').forEach(el=>{
+      const di=parseInt(el.dataset.di),id=parseInt(el.dataset.id);
+      if(!isNaN(di)&&!isNaN(id)){
+        if(!S.celdas[di])S.celdas[di]={};
+        if(!S.celdas[di][id])S.celdas[di][id]={horario:'',nombre:''};
+        S.celdas[di][id].nombre=getDivText(el).toUpperCase();
+      }
+    });
+    document.querySelectorAll('input.celda-horario[data-di][data-id]').forEach(el=>{
+      const di=parseInt(el.dataset.di),id=parseInt(el.dataset.id);
+      if(!isNaN(di)&&!isNaN(id)){
+        if(!S.celdas[di])S.celdas[di]={};
+        if(!S.celdas[di][id])S.celdas[di][id]={horario:'',nombre:''};
+        S.celdas[di][id].horario=el.value||'';
+      }
+    });
+    // Guardar en historial local
+    const histActual=cargarHistorial();
+    const idxActual=histActual.findIndex(x=>x.version_id===S.version_id);
+    const snapActual={
+      nombre: S.nombre_version||'Planilla '+S.periodo.ini,
+      version_id: S.version_id,
+      fecha: new Date().toISOString(),
+      periodo: {...S.periodo},
+      objetivos: JSON.parse(JSON.stringify(S.objetivos)),
+      celdas: JSON.parse(JSON.stringify(S.celdas)),
+      empleados: [...S.empleados],
+    };
+    if(idxActual>=0) histActual[idxActual]=snapActual;
+    else histActual.unshift(snapActual);
+    guardarHistorial(histActual);
+    _ejecutarAutoguardado();
+    if(SHEETS_URL) syncPlanillaSheets();
+  }
+
+  // Cargar la nueva planilla
+  S.periodo={...h.periodo};
+  S.objetivos=JSON.parse(JSON.stringify(h.objetivos));
+  S.celdas=JSON.parse(JSON.stringify(h.celdas));
+  if(h.empleados&&h.empleados.length) S.empleados=[...h.empleados];
+  S.version_id=h.version_id||('v_'+Date.now());
+  S.nombre_version=h.nombre||'';
+  S.nextId=Math.max(...S.objetivos.map(o=>o.id),12)+1;
+
+  document.getElementById('fini').value=S.periodo.ini;
+  document.getElementById('ffin').value=S.periodo.fin;
+  const d1=pf(S.periodo.ini),d2=pf(S.periodo.fin);
+  const cant=Math.round((d2-d1)/864e5)+1;
+  document.getElementById('pres').textContent=`${fmtL(d1)} al ${fmtL(d2)} · ${cant} días`;
+  document.getElementById('hperiodo').textContent=`${fmtC(d1)} → ${fmtC(d2)}`;
+
+  cerrarM('mHistorial');
+  renderObjs();
+  renderGrilla();
+  _ejecutarAutoguardado();
+  actualizarSelectorPlanillas();
+}
+
+function eliminarPlanilla(i){
+  const hist=cargarHistorial();
+  if(!confirm(`¿Eliminar la planilla "${hist[i].nombre}"? Esta acción no se puede deshacer.`))return;
+  hist.splice(i,1);
+  guardarHistorial(hist);
+  abrirHistorial();
+}
+
+// ══════════════════════
+//  MODAL
+// ══════════════════════
+function cerrarM(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.moverlay').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)el.classList.remove('open');}));
+
+// ══════════════════════
+//  CONTROLES VISUALES
+// ══════════════════════
+let gFuente=12, gBorde=1, gAncho=90, gAlin='center';
+let etiquetas=[
+  {texto:'XXX',           color:'#e67e22'},
+  {texto:'NO CORRESPONDE', color:'#c0392b'},
+  {texto:'NO LABORAL',     color:'#8e44ad'},
+  {texto:'SIN JUICIO',     color:'#2980b9'},
+  {texto:'NO TRABAJA',     color:'#7f8c8d'},
+];
+
+function apliCarCSS(){
+  const r=document.documentElement.style;
+  r.setProperty('--gfont', gFuente+'px');
+  r.setProperty('--gborde', gBorde+'px');
+  r.setProperty('--gancho', gAncho+'px');
+  r.setProperty('--galin', gAlin);
+  const flexMap={'left':'flex-start','center':'center','right':'flex-end'};
+  r.setProperty('--galin-flex', flexMap[gAlin]||'center');
+}
+
+function cambiarFuente(d){
+  gFuente=Math.max(8,Math.min(20,gFuente+d));
+  document.getElementById('fuenteVal').textContent=gFuente;
+  apliCarCSS();
+  setTimeout(autoResizeAll,0);
+}
+function cambiarBorde(d){
+  gBorde=Math.max(1,Math.min(4,gBorde+d));
+  document.getElementById('bordeVal').textContent=gBorde;
+  apliCarCSS();
+}
+function cambiarAncho(d){
+  gAncho=Math.max(60,Math.min(200,gAncho+d));
+  document.getElementById('anchoVal').textContent=gAncho;
+  apliCarCSS();
+}
+function alinear(dir){
+  gAlin=dir;
+  apliCarCSS();
+  document.querySelectorAll('.cbtn').forEach(b=>{
+    if(b.id==='alinCent'||b.id==='alinRight') b.classList.remove('active');
+  });
+  if(dir==='center') document.getElementById('alinCent').classList.add('active');
+  if(dir==='right') document.getElementById('alinRight').classList.add('active');
+}
+
+function renderEtqList(){
+  const el=document.getElementById('etqList');
+  el.innerHTML=etiquetas.map((e,i)=>
+    `<span class="etq-chip" style="background:${e.color}">${e.texto}<span class="etq-x" onclick="quitarEtq(${i})">✕</span></span>`
+  ).join('');
+  colorearEtiquetas();
+}
+function agregarEtiqueta(){
+  const txt=document.getElementById('etqTexto').value.trim().toUpperCase();
+  const col=document.getElementById('etqColor').value;
+  if(!txt) return;
+  if(!etiquetas.find(e=>e.texto===txt)) etiquetas.push({texto:txt,color:col});
+  document.getElementById('etqTexto').value='';
+  renderEtqList();
+}
+function quitarEtq(i){
+  etiquetas.splice(i,1);
+  renderEtqList();
+}
+
+function colorearEtiquetas(){
+  document.querySelectorAll('.celda-nombre').forEach(el=>{
+    const val=getDivText(el).toUpperCase();
+    if(!val){el.style.color='';el.style.background='';el.style.fontWeight='';return;}
+    const lineas=val.split(/[\n\/]/).map(x=>x.trim()).filter(Boolean);
+    const etqHit=etiquetas.find(e=>lineas.some(l=>l===e.texto.toUpperCase()));
+    if(etqHit){
+      el.style.color=etqHit.color;
+      el.style.fontWeight='900';
+      el.style.background=etqHit.color+'22';
+    } else {
+      el.style.color='';
+      el.style.fontWeight='';
+      el.style.background='';
+    }
+  });
+}
+
+// ══════════════════════
+//  INIT
+// ══════════════════════
+async function init(){
+  // 1. Intentar recuperar autoguardado PRIMERO
+  const recuperado = cargarAutoguardado();
+
+  if(!recuperado){
+    // Solo si NO hay autoguardado, cargar datos hardcodeados
+    const ini='2026-07-01', fin='2026-07-15';
+    S.periodo={ini,fin};
+    S.version_id = 'v_' + Date.now();
+    S.nombre_version = 'Planilla ' + ini;
+    // Cargar datos de la foto
+    Object.entries(DATOS_FOTO).forEach(([key,val])=>{
+      const[di,id]=key.split('-').map(Number);
+      if(!S.celdas[di])S.celdas[di]={};
+      S.celdas[di][id]={horario:val.h||'',nombre:val.n||''};
+    });
+  }
+
+  // 2. Actualizar UI de período
+  document.getElementById('fini').value=S.periodo.ini||'';
+  document.getElementById('ffin').value=S.periodo.fin||'';
+  if(S.periodo.ini&&S.periodo.fin){
+    const d1=pf(S.periodo.ini),d2=pf(S.periodo.fin);
+    const cant=Math.round((d2-d1)/864e5)+1;
+    document.getElementById('pres').textContent=`${fmtL(d1)} al ${fmtL(d2)} · ${cant} días`;
+    document.getElementById('hperiodo').textContent=`${fmtC(d1)} → ${fmtC(d2)}`;
+  }
+
+  // 3. Render inicial (con lo que haya local)
+  renderObjs();
+  apliCarCSS();
+  renderEtqList();
+  renderGrilla();
+
+  if(recuperado){
+    mostrarIndicadorOK();
+    const snap=JSON.parse(localStorage.getItem(AUTOSAVE_KEY)||'{}');
+    if(snap.ts){
+      const ts=new Date(snap.ts);
+      const ind=document.getElementById('autoSaveIndicator');
+      if(ind){
+        ind.textContent=`✓ Restaurado ${ts.getDate()}/${ts.getMonth()+1} ${String(ts.getHours()).padStart(2,'0')}:${String(ts.getMinutes()).padStart(2,'0')}`;
+        ind.className='autosave-ok';
+      }
+    }
+  }
+
+  // 4. Si hay URL de Sheets, ESPERAR a que cargue antes de seguir
+  if(SHEETS_URL){
+    actualizarIndicadorConexion();
+    await cargarTodoDesdesheets();
+  }
+}
+// ══════════════════════════════════════
+//  TABS PRINCIPALES
+// ══════════════════════════════════════
+function showMainTab(tab){
+  document.querySelectorAll('.main-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.main-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('mpanel-'+tab).classList.add('active');
+  document.getElementById('mtab-'+tab).classList.add('active');
+  if(tab==='disp'){
+    poblarSelDisp();
+    poblarHistEmp();
+    // Inicializar sub-tab estado hoy
+    const ef=document.getElementById('estadoFecha');
+    if(ef && !ef.value) ef.value=hoyISO();
+    renderEstadoPersonal();
+    // Inicializar consulta
+    const cd=document.getElementById('consultaDesde');
+    const ch=document.getElementById('consultaHasta');
+    if(cd && !cd.value) cd.value=hoyISO();
+    if(ch && !ch.value) ch.value=hoyISO();
+    // Activar sub-tab por defecto
+    dispSubTab('hoy');
+  }
+  if(tab==='hist'){renderHistPanel();}
+}
+
+// ══════════════════════════════════════
+//  DISPONIBILIDAD — storage
+// ══════════════════════════════════════
+const DISP_KEY='dgcogj_disponibilidad';
+let dispData={ausencias:[],disponibles:[]};
+let dispNextId=1;
+
+function cargarDisp(){
+  try{
+    const raw=localStorage.getItem(DISP_KEY);
+    if(!raw){dispData={ausencias:[],disponibles:[]};dispNextId=1;return;}
+    const d=JSON.parse(raw);
+    dispData.ausencias=Array.isArray(d.ausencias)?d.ausencias:[];
+    dispData.disponibles=Array.isArray(d.disponibles)?d.disponibles:[];
+    dispNextId=d.nextId||1;
+    // Calcular nextId seguro
+    const maxId=Math.max(0,...dispData.ausencias.map(x=>x.id||0),...dispData.disponibles.map(x=>x.id||0));
+    if(maxId>=dispNextId) dispNextId=maxId+1;
+    console.log(`Disponibilidad cargada: ${dispData.ausencias.length} ausencias, ${dispData.disponibles.length} disponibles`);
+  }catch(e){
+    console.warn('Error cargando disponibilidad:',e);
+    dispData={ausencias:[],disponibles:[]};
+    dispNextId=1;
+  }
+}
+
+function guardarDisp_(){
+  try{
+    const payload=JSON.stringify({ausencias:dispData.ausencias,disponibles:dispData.disponibles,nextId:dispNextId,ts:new Date().toISOString()});
+    localStorage.setItem(DISP_KEY,payload);
+  }catch(e){
+    console.warn('Error guardando disponibilidad:',e);
+    alert('⚠️ No se pudo guardar la disponibilidad. El almacenamiento puede estar lleno.');
+  }
+}
+
+function hoyISO(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function solapan(d1,a1,d2,a2){return d1<=a2&&d2<=a1;}
+function fmtFDisp(s){if(!s)return '—';const[y,m,d]=s.split('-').map(Number);return `${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}/${y}`;}
+
+// Obtener ausencias activas para una fecha ISO dada
+function ausenciasEnFecha(fechaISO){
+  return dispData.ausencias.filter(a=>fechaISO>=a.de&&fechaISO<=a.a);
+}
+function dispEnFecha(fechaISO){
+  return dispData.disponibles.filter(d=>fechaISO>=d.de&&fechaISO<=d.a);
+}
+
+// ══ POBLAR SELECTS ══
+function poblarSelDisp(){
+  ['ausEmp','dispEmp'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    el.innerHTML=S.empleados.map(e=>`<option value="${e}">${e}</option>`).join('');
+  });
+  const fEl=document.getElementById('fEmpAus');
+  if(fEl) fEl.innerHTML='<option value="">Todos</option>'+S.empleados.map(e=>`<option value="${e}">${e}</option>`).join('');
+}
+
+// ══ AUSENCIAS ══
+let ausEditId=null;
+function abrirNuevoAus(){
+  ausEditId=null;
+  poblarSelDisp();
+  document.getElementById('mAusTitle').textContent='Nueva Ausencia';
+  document.getElementById('ausEmp').value=S.empleados[0]||'';
+  document.getElementById('ausTipo').value='Licencia';
+  document.getElementById('ausDe').value=hoyISO();
+  document.getElementById('ausA').value=hoyISO();
+  document.getElementById('ausHin').value='';
+  document.getElementById('ausHout').value='';
+  document.getElementById('ausObs').value='';
+  document.getElementById('mAus').classList.add('open');
+  setTimeout(()=>document.getElementById('ausObs').focus(),100);
+}
+function editarAus(id){
+  const r=dispData.ausencias.find(x=>x.id===id);if(!r)return;
+  ausEditId=id;
+  poblarSelDisp();
+  document.getElementById('mAusTitle').textContent='Editar Ausencia';
+  document.getElementById('ausEmp').value=r.emp;
+  document.getElementById('ausTipo').value=r.tipo;
+  document.getElementById('ausDe').value=r.de;
+  document.getElementById('ausA').value=r.a;
+  document.getElementById('ausHin').value=r.hIn||'';
+  document.getElementById('ausHout').value=r.hOut||'';
+  document.getElementById('ausObs').value=r.obs||'';
+  document.getElementById('mAus').classList.add('open');
+}
+function guardarAus(){
+  const emp=document.getElementById('ausEmp').value;
+  const tipo=document.getElementById('ausTipo').value;
+  const de=document.getElementById('ausDe').value;
+  const a=document.getElementById('ausA').value;
+  const hIn=document.getElementById('ausHin').value;
+  const hOut=document.getElementById('ausHout').value;
+  const obs=document.getElementById('ausObs').value.trim();
+  if(!emp||!de||!a){alert('Completá empleado y fechas.');return;}
+  if(de>a){alert('La fecha inicio debe ser antes que fin.');return;}
+  // Chequear solapamiento
+  const otros=dispData.ausencias.filter(x=>x.emp===emp&&(ausEditId===null||x.id!==ausEditId));
+  const solape=otros.find(x=>solapan(de,a,x.de,x.a));
+  if(solape&&!confirm(`⚠️ Ya hay una ausencia de ${emp} que se superpone (${fmtFDisp(solape.de)}-${fmtFDisp(solape.a)}).\n¿Guardar igual?`))return;
+  const reg={id:ausEditId!==null?ausEditId:dispNextId++,emp,tipo,de,a,hIn,hOut,obs};
+  if(ausEditId!==null){const i=dispData.ausencias.findIndex(x=>x.id===ausEditId);dispData.ausencias[i]=reg;}
+  else dispData.ausencias.push(reg);
+  guardarDisp_();
+  syncDispSheets(); // sync a Sheets
+  cerrarM('mAus');renderAusencias();renderCalendario();actualizarBadge();renderEstadoPersonal();
+  if(S.periodo.ini) renderGrilla();
+}
+function eliminarAus(id){
+  const r=dispData.ausencias.find(x=>x.id===id);
+  if(!confirm(`¿Eliminar ausencia de ${r.emp}?`))return;
+  dispData.ausencias=dispData.ausencias.filter(x=>x.id!==id);
+  guardarDisp_();
+  syncDispSheets();
+  renderAusencias();renderCalendario();actualizarBadge();renderEstadoPersonal();
+  if(S.periodo.ini) renderGrilla();
+}
+
+// ══ DISPONIBLES EXTRA ══
+let dispEditId=null;
+function abrirNuevoDisp(){
+  dispEditId=null;
+  poblarSelDisp();
+  document.getElementById('mDispTitle').textContent='Nueva Disponibilidad Extra';
+  document.getElementById('dispEmp').value=S.empleados[0]||'';
+  document.getElementById('dispDe').value=hoyISO();
+  document.getElementById('dispA').value=hoyISO();
+  document.getElementById('dispHin').value='';
+  document.getElementById('dispHout').value='';
+  document.getElementById('dispMotivo').value='';
+  document.getElementById('mDisp').classList.add('open');
+  setTimeout(()=>document.getElementById('dispMotivo').focus(),100);
+}
+function editarDispEx(id){
+  const r=dispData.disponibles.find(x=>x.id===id);if(!r)return;
+  dispEditId=id;
+  poblarSelDisp();
+  document.getElementById('mDispTitle').textContent='Editar Disponibilidad';
+  document.getElementById('dispEmp').value=r.emp;
+  document.getElementById('dispDe').value=r.de;
+  document.getElementById('dispA').value=r.a;
+  document.getElementById('dispHin').value=r.hIn||'';
+  document.getElementById('dispHout').value=r.hOut||'';
+  document.getElementById('dispMotivo').value=r.motivo||'';
+  document.getElementById('mDisp').classList.add('open');
+}
+function guardarDisp(){
+  const emp=document.getElementById('dispEmp').value;
+  const de=document.getElementById('dispDe').value;
+  const a=document.getElementById('dispA').value;
+  const hIn=document.getElementById('dispHin').value;
+  const hOut=document.getElementById('dispHout').value;
+  const motivo=document.getElementById('dispMotivo').value.trim();
+  if(!emp||!de||!a){alert('Completá empleado y fechas.');return;}
+  if(de>a){alert('La fecha inicio debe ser antes que fin.');return;}
+  const reg={id:dispEditId!==null?dispEditId:dispNextId++,emp,de,a,hIn,hOut,motivo};
+  if(dispEditId!==null){const i=dispData.disponibles.findIndex(x=>x.id===dispEditId);dispData.disponibles[i]=reg;}
+  else dispData.disponibles.push(reg);
+  guardarDisp_();
+  syncDispSheets();
+  cerrarM('mDisp');renderAusencias();renderCalendario();renderEstadoPersonal();
+}
+function eliminarDispEx(id){
+  const r=dispData.disponibles.find(x=>x.id===id);
+  if(!confirm(`¿Eliminar disponibilidad de ${r.emp}?`))return;
+  dispData.disponibles=dispData.disponibles.filter(x=>x.id!==id);
+  guardarDisp_();
+  syncDispSheets();
+  renderAusencias();renderCalendario();renderEstadoPersonal();
+}
+
+// ══ CONSULTA HISTÓRICA POR EMPLEADO ══
+function consultarHistorial(){
+  const emp=document.getElementById('histEmp')?.value;
+  const el=document.getElementById('histResult');
+  if(!el) return;
+  if(!emp){el.innerHTML='';return;}
+
+  const ausEmp=dispData.ausencias.filter(a=>a.emp===emp).sort((a,b)=>b.de.localeCompare(a.de));
+  const dispEmp=dispData.disponibles.filter(d=>d.emp===emp).sort((a,b)=>b.de.localeCompare(a.de));
+
+  if(!ausEmp.length&&!dispEmp.length){
+    el.innerHTML=`<div style="color:var(--text3);font-size:11px;padding:6px">Sin registros para ${emp}</div>`;
+    return;
+  }
+
+  let html='';
+  if(ausEmp.length){
+    html+=`<div style="font-size:10px;font-weight:700;color:var(--danger);margin-bottom:3px">AUSENCIAS (${ausEmp.length})</div>`;
+    html+=ausEmp.map(a=>{
+      const hor=a.hIn&&a.hOut?` · ${a.hIn}-${a.hOut}`:'';
+      return `<div style="background:#fff8f8;border-left:3px solid var(--danger);padding:4px 7px;margin-bottom:3px;border-radius:3px;font-size:10px">
+        <b>${fmtFDisp(a.de)}</b> → <b>${fmtFDisp(a.a)}</b> · ${a.tipo}${hor}
+        ${a.obs?`<div style="color:var(--text3)">${a.obs}</div>`:''}
+      </div>`;
+    }).join('');
+  }
+  if(dispEmp.length){
+    html+=`<div style="font-size:10px;font-weight:700;color:var(--success);margin:6px 0 3px">DISPONIBILIDADES EXTRA (${dispEmp.length})</div>`;
+    html+=dispEmp.map(d=>`<div style="background:#f8fff8;border-left:3px solid var(--success);padding:4px 7px;margin-bottom:3px;border-radius:3px;font-size:10px">
+      <b>${fmtFDisp(d.de)}</b> → <b>${fmtFDisp(d.a)}</b>${d.motivo?' · '+d.motivo:''}
+    </div>`).join('');
+  }
+  el.innerHTML=html;
+}
+
+// ══ RESUMEN ESTADÍSTICO ══
+function renderResumenDisp(){
+  const el=document.getElementById('dispResumen');
+  if(!el) return;
+  const hoy=hoyISO();
+  const ausTotal=dispData.ausencias.length;
+  const ausActivas=dispData.ausencias.filter(a=>a.de<=hoy&&a.a>=hoy).length;
+  const proximas=dispData.ausencias.filter(a=>a.de>hoy).length;
+  const dispTotal=dispData.disponibles.length;
+
+  // Empleado con más ausencias
+  const conteo={};
+  dispData.ausencias.forEach(a=>{conteo[a.emp]=(conteo[a.emp]||0)+1;});
+  const masAusente=Object.entries(conteo).sort((a,b)=>b[1]-a[1])[0];
+
+  el.innerHTML=`
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <div style="background:#fff0f0;border-radius:6px;padding:7px 10px">
+        <div style="font-size:18px;font-weight:800;color:var(--danger)">${ausTotal}</div>
+        <div style="font-size:10px;color:var(--text2)">ausencias registradas</div>
+      </div>
+      <div style="background:#f0fff0;border-radius:6px;padding:7px 10px">
+        <div style="font-size:18px;font-weight:800;color:var(--success)">${dispTotal}</div>
+        <div style="font-size:10px;color:var(--text2)">disponibilidades extra</div>
+      </div>
+      ${ausActivas>0?`<div style="background:#ffe0e0;border-radius:6px;padding:7px 10px">
+        <div style="font-size:14px;font-weight:800;color:var(--danger)">🔴 ${ausActivas} ausente${ausActivas>1?'s':''} HOY</div>
+      </div>`:''}
+      ${proximas>0?`<div style="background:#fff8e0;border-radius:6px;padding:7px 10px">
+        <div style="font-size:14px;font-weight:700;color:#a06000">⏳ ${proximas} próxima${proximas>1?'s':''}</div>
+      </div>`:''}
+      ${masAusente?`<div style="background:var(--surface2);border-radius:6px;padding:7px 10px">
+        <div style="font-size:10px;color:var(--text3)">Más ausencias:</div>
+        <div style="font-size:11px;font-weight:700">${masAusente[0]} (${masAusente[1]})</div>
+      </div>`:''}
+    </div>`;
+}
+
+// Poblar select historial cuando se abre la pestaña
+function poblarHistEmp(){
+  const sel=document.getElementById('histEmp');
+  if(!sel) return;
+  sel.innerHTML='<option value="">Seleccioná...</option>'+
+    S.empleados.map(e=>`<option value="${e}">${e}</option>`).join('');
+}
+
+
+// ══ SUB-TABS DISPONIBILIDAD ══
+function dispSubTab(tab){
+  document.querySelectorAll('.disp-subtab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.disp-subpanel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('dst-'+tab).classList.add('active');
+  document.getElementById('dsp-'+tab).classList.add('active');
+  if(tab==='registros') renderAusencias();
+  if(tab==='empleado'){poblarHistEmp();renderResumenDisp();}
+  if(tab==='hoy'){
+    const ef=document.getElementById('estadoFecha');
+    if(ef&&!ef.value) ef.value=hoyISO();
+    renderEstadoPersonal();
+  }
+  if(tab==='buscar'){
+    // Poblar select de empleados en buscar
+    const sel=document.getElementById('consultaEmp');
+    if(sel){
+      sel.innerHTML='<option value="">Todos</option>'+S.empleados.map(e=>`<option value="${e}">${e}</option>`).join('');
+    }
+  }
+}
+
+function moverFechaEstado(dias){
+  const el=document.getElementById('estadoFecha');
+  if(!el) return;
+  const f=el.value?new Date(el.value):new Date();
+  f.setDate(f.getDate()+dias);
+  el.value=iso(f);
+  renderEstadoPersonal();
+}
+
+// ══ PANEL ESTADO: rojo no disponibles / verde disponibles ══
+function renderEstadoPersonal(){
+  const fechaEl = document.getElementById('estadoFecha');
+  const panel = document.getElementById('estadoPersonalPanel');
+  if(!fechaEl || !panel) return;
+
+  const fecha = fechaEl.value || hoyISO();
+  const ausentesHoy = ausenciasEnFecha(fecha);
+  const ausenteNombres = new Set(ausentesHoy.map(a=>a.emp));
+  const disponiblesExtra = dispEnFecha(fecha);
+  const dispExtraNombres = new Set(disponiblesExtra.map(d=>d.emp));
+
+  const disponibles = S.empleados.filter(e=>!ausenteNombres.has(e));
+  const noDisponibles = S.empleados.filter(e=>ausenteNombres.has(e));
+
+  const fechaLegible = fmtFDisp(fecha);
+
+  panel.innerHTML = `
+    <div style="background:#fff0f0;border:2px solid #f5b8b8;border-radius:10px;padding:12px 14px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <span style="font-size:20px">🔴</span>
+        <span style="font-size:15px;font-weight:800;color:var(--danger)">${noDisponibles.length} NO disponible${noDisponibles.length!==1?'s':''}</span>
+      </div>
+      <div style="font-size:10px;color:#a04040;margin-bottom:8px">${fechaLegible}</div>
+      ${noDisponibles.length === 0
+        ? '<div style="color:#888;font-size:12px;font-style:italic">Nadie ausente este día</div>'
+        : noDisponibles.map(e=>{
+            const reg = ausentesHoy.find(a=>a.emp===e);
+            return `<div style="background:#fff;border-radius:6px;padding:6px 10px;margin-bottom:5px;border-left:3px solid var(--danger)">
+              <b style="font-size:12px">${e}</b>
+              <div style="font-size:10px;color:#a04040">${reg?.tipo||'Ausencia'}${reg?.hIn?` · ${reg.hIn}-${reg.hOut}`:''}</div>
+            </div>`;
+          }).join('')
+      }
+    </div>
+
+    <div style="background:#f0fff0;border:2px solid #b8e8c0;border-radius:10px;padding:12px 14px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <span style="font-size:20px">🟢</span>
+        <span style="font-size:15px;font-weight:800;color:var(--success)">${disponibles.length} disponible${disponibles.length!==1?'s':''}</span>
+      </div>
+      <div style="font-size:10px;color:#2a7a45;margin-bottom:8px">${fechaLegible}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px">
+        ${disponibles.map(e=>{
+          const esExtra = dispExtraNombres.has(e);
+          return `<span style="background:#fff;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600;border:1px solid ${esExtra?'#27ae60':'#cce8d0'};${esExtra?'color:#1a7a45':''}">${e}${esExtra?' ⭐':''}</span>`;
+        }).join('')}
+      </div>
+      ${disponiblesExtra.length>0?`<div style="font-size:10px;color:#2a7a45;margin-top:8px">⭐ = anotado como disponible extra para cubrir turnos</div>`:''}
+    </div>
+  `;
+}
+
+function renderAusencias(){
+  const fEmp=document.getElementById('fEmpAus')?.value||'';
+  const fDe=document.getElementById('fDesde')?.value||'';
+  const fA=document.getElementById('fHasta')?.value||'';
+  const fTipo=document.getElementById('fTipo')?.value||'';
+  const hoy=hoyISO();
+
+  let aus=[...dispData.ausencias].sort((a,b)=>a.de.localeCompare(b.de));
+  let disp=[...dispData.disponibles].sort((a,b)=>a.de.localeCompare(b.de));
+  if(fEmp){aus=aus.filter(x=>x.emp===fEmp);disp=disp.filter(x=>x.emp===fEmp);}
+  if(fDe){aus=aus.filter(x=>x.a>=fDe);disp=disp.filter(x=>x.a>=fDe);}
+  if(fA){aus=aus.filter(x=>x.de<=fA);disp=disp.filter(x=>x.de<=fA);}
+
+  let items=[];
+  if(fTipo!=='disp') aus.forEach(r=>{items.push({...r,_tipo:'aus'});});
+  if(fTipo!=='ausencia') disp.forEach(r=>{items.push({...r,_tipo:'disp'});});
+  items.sort((a,b)=>a.de.localeCompare(b.de));
+
+  const el=document.getElementById('dispLista');
+  if(!el)return;
+  if(!items.length){
+    el.innerHTML='<div style="text-align:center;padding:30px;color:var(--text3)"><div style="font-size:32px">📭</div><p style="margin-top:6px">Sin registros</p></div>';
+    return;
+  }
+  el.innerHTML=items.map(r=>{
+    const activo=r.de<=hoy&&r.a>=hoy;
+    const futuro=r.de>hoy;
+    const est=activo?'<span style="background:#ffe0e0;color:#c00;border-radius:20px;padding:1px 7px;font-size:10px;font-weight:700">HOY</span>':
+      futuro?'<span style="background:#fff8e0;color:#a06000;border-radius:20px;padding:1px 7px;font-size:10px;font-weight:700">PRÓXIMO</span>':
+      '<span style="background:#eee;color:#888;border-radius:20px;padding:1px 7px;font-size:10px">PASADO</span>';
+    const isAus=r._tipo==='aus';
+    const hor=r.hIn&&r.hOut?` · ${r.hIn} a ${r.hOut}`:'';
+    return `<div class="disp-item ${isAus?'aus':'disp-ex'}">
+      <div class="disp-item-head">
+        <span class="disp-emp">${r.emp}</span>
+        <span class="disp-tipo ${isAus?'aus':'disp-ex'}">${isAus?(r.tipo||'Ausencia'):'Disponible extra'}</span>
+        ${est}
+        <button class="btn bo btn-xs" onclick="${isAus?`editarAus(${r.id})`:`editarDispEx(${r.id})`}">✏️</button>
+        <button class="btn bd btn-xs" onclick="${isAus?`eliminarAus(${r.id})`:`eliminarDispEx(${r.id})`}">🗑</button>
+      </div>
+      <div class="disp-fecha">📅 ${fmtFDisp(r.de)} → ${fmtFDisp(r.a)}${hor}</div>
+      ${r.obs||r.motivo?`<div class="disp-motivo">${r.obs||r.motivo}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function limpiarFiltrosDisp(){
+  ['fEmpAus','fDesde','fHasta','fTipo'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  renderAusencias();
+}
+
+// ══ BADGE ══
+function actualizarBadge(){
+  const hoy=hoyISO();
+  const ausHoy=dispData.ausencias.filter(a=>a.de<=hoy&&a.a>=hoy);
+  const dispHoy=dispData.disponibles.filter(d=>d.de<=hoy&&d.a>=hoy);
+  const badge=document.getElementById('ausentesBadge');
+  if(!badge) return;
+
+  if(ausHoy.length>0){
+    badge.style.display='';
+    badge.style.background='var(--danger)';
+    badge.textContent=`🔴 ${ausHoy.length} ausente${ausHoy.length>1?'s':''} hoy`;
+    const nombres=ausHoy.map(a=>`${a.emp} — ${a.tipo}`).join('\n');
+    badge.title=`AUSENTES HOY:\n${nombres}\n\nClic para ver detalle`;
+  } else if(dispHoy.length>0){
+    badge.style.display='';
+    badge.style.background='var(--success)';
+    badge.textContent=`🟢 ${dispHoy.length} extra hoy`;
+    badge.title=`Disponibles extra hoy:\n${dispHoy.map(d=>d.emp).join('\n')}`;
+  } else {
+    // Si hay registros en el sistema, mostrar "todos disponibles"
+    if(dispData.ausencias.length>0||dispData.disponibles.length>0){
+      badge.style.display='';
+      badge.style.background='#27ae60';
+      badge.textContent='✅ Todos disponibles';
+      badge.title='No hay ausencias registradas para hoy';
+    } else {
+      badge.style.display='none';
+    }
+  }
+}
+
+// ══ CALENDARIO ══
+let calYear=new Date().getFullYear(), calMonth=new Date().getMonth();
+function calMes(d){calMonth+=d;if(calMonth<0){calMonth=11;calYear--;}if(calMonth>11){calMonth=0;calYear++;}renderCalendario();}
+function irHoy(){calYear=new Date().getFullYear();calMonth=new Date().getMonth();renderCalendario();}
+
+function renderCalendario(){
+  const DIAS_CAL=['Do','Lu','Ma','Mi','Ju','Vi','Sá'];
+  const mNom=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const titulo=document.getElementById('calTitulo');
+  const grid=document.getElementById('calGrid');
+  if(!titulo||!grid)return;
+  titulo.textContent=`${mNom[calMonth]} ${calYear}`;
+  const primer=new Date(calYear,calMonth,1);
+  const ultimo=new Date(calYear,calMonth+1,0);
+  const hoy=hoyISO();
+  let html=DIAS_CAL.map(d=>`<div class="cal-day-head">${d}</div>`).join('');
+  // Días vacíos al inicio (semana empieza en domingo)
+  for(let i=0;i<primer.getDay();i++) html+=`<div class="cal-day otro-mes"></div>`;
+  for(let d=1;d<=ultimo.getDate();d++){
+    const isoD=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const ausH=ausenciasEnFecha(isoD);
+    const dispH=dispEnFecha(isoD);
+    const esHoy=isoD===hoy;
+    const dots=ausH.map(()=>'<span class="cal-dot aus"></span>').join('')+dispH.map(()=>'<span class="cal-dot disp"></span>').join('');
+    html+=`<div class="cal-day ${esHoy?'hoy':''}" onclick="calDiaClick('${isoD}')">
+      <div class="cal-day-num">${d}</div>
+      <div class="cal-dots">${dots}</div>
+    </div>`;
+  }
+  grid.innerHTML=html;
+}
+
+function calDiaClick(isoD){
+  // Mostrar en sub-tab Estado ese día
+  const ef=document.getElementById('estadoFecha');
+  if(ef) ef.value=isoD;
+  dispSubTab('hoy');
+  renderEstadoPersonal();
+}
+
+// ══ CONSULTA POR RANGO DE FECHAS ══
+function consultarHoy(){
+  const h=hoyISO();
+  document.getElementById('consultaDesde').value=h;
+  document.getElementById('consultaHasta').value=h;
+  document.getElementById('consultaTipo').value='';
+  consultarRango();
+}
+
+function consultarRango(){
+  const desde=document.getElementById('consultaDesde').value;
+  const hasta=document.getElementById('consultaHasta').value;
+  const tipo=document.getElementById('consultaTipo').value;
+  const el=document.getElementById('consultaResult');
+  if(!el) return;
+
+  if(!desde||!hasta){
+    el.innerHTML='<div style="color:var(--text3);font-size:12px">Seleccioná un rango de fechas.</div>';
+    return;
+  }
+  if(desde>hasta){
+    el.innerHTML='<div style="color:var(--danger);font-size:12px">⚠️ La fecha desde debe ser antes que hasta.</div>';
+    return;
+  }
+
+  // Filtrar ausencias que se superponen con el rango
+  const empFiltro=document.getElementById('consultaEmp')?.value||'';
+  let aus=dispData.ausencias.filter(a=>a.de<=hasta&&a.a>=desde);
+  let disp=dispData.disponibles.filter(d=>d.de<=hasta&&d.a>=desde);
+
+  if(empFiltro){ aus=aus.filter(a=>a.emp===empFiltro); disp=disp.filter(d=>d.emp===empFiltro); }
+  if(tipo==='DISPONIBLE_EXTRA'){ aus=[]; }
+  else if(tipo){ aus=aus.filter(a=>a.tipo===tipo); disp=[]; }
+
+  const total=aus.length+disp.length;
+  const desdeL=fmtFDisp(desde), hastaL=fmtFDisp(hasta);
+  const mismoDia=desde===hasta;
+
+  if(!total){
+    el.innerHTML=`<div style="background:var(--surface2);border-radius:8px;padding:12px;text-align:center;color:var(--text3);font-size:12px">
+      ✅ Sin registros ${mismoDia?'el '+desdeL:'del '+desdeL+' al '+hastaL}
+    </div>`;
+    return;
+  }
+
+  let html=`<div style="font-size:11px;color:var(--text2);margin-bottom:8px;font-weight:600">
+    ${mismoDia?desdeL:'Del '+desdeL+' al '+hastaL} — ${total} registro${total!==1?'s':''}
+  </div>`;
+
+  if(aus.length){
+    html+=`<div style="font-size:11px;font-weight:700;color:var(--danger);margin-bottom:5px">🔴 Ausencias (${aus.length})</div>`;
+    html+=aus.map(a=>{
+      const hor=a.hIn&&a.hOut?`<span style="color:var(--text3)"> · ${a.hIn}–${a.hOut}</span>`:'';
+      const obs=a.obs?`<div style="color:var(--text3);font-style:italic">${a.obs}</div>`:'';
+      return `<div style="background:#fff8f8;border:1px solid #f5c0c0;border-left:4px solid var(--danger);
+                border-radius:6px;padding:8px 10px;margin-bottom:5px">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <b style="font-size:12px">${a.emp}</b>
+          <span style="background:#ffe0e0;color:var(--danger);border-radius:20px;padding:1px 8px;font-size:10px;font-weight:700">${a.tipo}</span>
+          ${hor}
+        </div>
+        <div style="font-size:11px;color:var(--text2);margin-top:3px">
+          📅 ${fmtFDisp(a.de)} → ${fmtFDisp(a.a)}
+          <span style="color:var(--text3);margin-left:6px">(${calcDias(a.de,a.a)} día${calcDias(a.de,a.a)!==1?'s':''})</span>
+        </div>
+        ${obs}
+      </div>`;
+    }).join('');
+  }
+
+  if(disp.length){
+    html+=`<div style="font-size:11px;font-weight:700;color:var(--success);margin:8px 0 5px">🟢 Disponibles extra (${disp.length})</div>`;
+    html+=disp.map(d=>`<div style="background:#f8fff8;border:1px solid #b8e8c0;border-left:4px solid var(--success);
+              border-radius:6px;padding:8px 10px;margin-bottom:5px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <b style="font-size:12px">${d.emp}</b>
+        ${d.motivo?`<span style="color:var(--text3);font-size:11px">— ${d.motivo}</span>`:''}
+      </div>
+      <div style="font-size:11px;color:var(--text2);margin-top:3px">📅 ${fmtFDisp(d.de)} → ${fmtFDisp(d.a)}</div>
+    </div>`).join('');
+  }
+
+  el.innerHTML=html;
+}
+
+function calcDias(de,a){
+  try{return Math.round((new Date(a)-new Date(de))/864e5)+1;}catch{return 1;}
+}
+
+// ── Consulta por fecha simple (para el calendario click) ──
+function consultarFecha(){
+  const fecha=document.getElementById('consultaFecha')?.value||hoyISO();
+  document.getElementById('consultaDesde').value=fecha;
+  document.getElementById('consultaHasta').value=fecha;
+  consultarRango();
+}
+
+
+// ══ INTEGRACIÓN CON PLANILLA: marcar ausentes ══
+// Sobreescribimos renderGrilla para chequear ausencias
+const _renderGrillaOriginal=renderGrilla;
+// Patch: en onCeldaBlur y renderGrilla agregar chequeo de ausencia
+function chequearAusenciaEnCelda(ta, di, dias){
+  if(!ta) return;
+  const d=dias[di]; if(!d) return;
+  const fechaISO=iso(d);
+  const nombres=getDivText(ta).split(/[\n\/]/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+  const ausHoy=ausenciasEnFecha(fechaISO);
+  const auseEmp=new Set(ausHoy.map(a=>a.emp.toUpperCase()));
+  const choca=nombres.find(n=>auseEmp.has(n));
+  if(choca){
+    const reg=ausHoy.find(a=>a.emp.toUpperCase()===choca);
+    ta.title=`⚠️ ${choca} tiene ${reg?.tipo||'ausencia'} este día`;
+    if(!ta.classList.contains('conflict')) ta.classList.add('ausente');
+  } else {
+    ta.classList.remove('ausente');
+    ta.title='';
+  }
+}
+
+// ══ HISTORIAL PANEL ══
+function renderHistPanel(){
+  actualizarSelectorPlanillas();
+  const el=document.getElementById('histPanel');
+  if(!el)return;
+  const hist=cargarHistorial();
+  if(!hist.length){
+    el.innerHTML='<div style="text-align:center;padding:40px;color:var(--text3)"><div style="font-size:40px">📭</div><p style="margin-top:8px">No hay planillas guardadas todavía.<br>Usá el botón 💾 Guardar en la pestaña de Planilla.</p></div>';
+    return;
+  }
+  el.innerHTML=hist.map((h,i)=>{
+    const fecha=new Date(h.fecha);
+    const fmtF=`${fecha.getDate()}/${fecha.getMonth()+1}/${fecha.getFullYear()} ${String(fecha.getHours()).padStart(2,'0')}:${String(fecha.getMinutes()).padStart(2,'0')}`;
+    const d1=pf(h.periodo.ini),d2=pf(h.periodo.fin);
+    return `<div style="border:1.5px solid var(--border);border-radius:var(--rs);padding:14px 16px;margin-bottom:10px;background:var(--surface)">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+        <div style="flex:1">
+          <div style="font-weight:700;font-size:14px;color:var(--primary)">${h.nombre}</div>
+          <div style="font-size:10px;color:var(--text3)">Guardada el ${fmtF}</div>
+          <div style="font-size:9px;color:var(--text3);margin-top:2px">ID: ${h.version_id||'—'}</div>
+        </div>
+        <button class="btn bp btn-sm" onclick="cargarPlanilla(${i});showMainTab('planilla')" title="Cargar esta versión para seguir trabajando">📂 Cargar</button>
+        <button class="btn bs btn-sm" onclick="cargarComoCopia(${i})" title="Cargar como copia nueva (no pisa el original)">📋 Copia</button>
+        <button class="btn bd btn-sm" onclick="eliminarPlanilla(${i});renderHistPanel()">🗑</button>
+      </div>
+      <div style="font-size:11px;color:var(--text2)">📅 ${fmtL(d1)} al ${fmtL(d2)} · ${h.objetivos.filter(o=>o.activo).length} objetivos activos</div>
+      <div style="font-size:10px;color:var(--text3);margin-top:3px">${h.objetivos.filter(o=>o.activo).map(o=>o.nombre).join(' · ')}</div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════
+//  AUTOGUARDADO EN LOCALSTORAGE
+// ══════════════════════════════════════
+const AUTOSAVE_KEY = 'dgcogj_planilla_autosave';
+let autoSaveTimer = null;
+let ultimoGuardado = null;
+
+function autoGuardar(inmediato=false){
+  if(autoSaveTimer) clearTimeout(autoSaveTimer);
+  const delay = inmediato ? 500 : 8000; // 8 seg después de la última edición
+  autoSaveTimer = setTimeout(()=>{
+    _ejecutarAutoguardado();
+  }, delay);
+  // Mostrar indicador "guardando..."
+  const ind = document.getElementById('autoSaveIndicator');
+  if(ind && !inmediato){ ind.textContent='...'; ind.className=''; }
+}
+
+function _ejecutarAutoguardado(){
+  try {
+    // Capturar valores actuales de todos los divs contenteditable antes de guardar
+    document.querySelectorAll('div.celda-nombre[data-di][data-id]').forEach(el=>{
+      const di=parseInt(el.dataset.di);
+      const id=parseInt(el.dataset.id);
+      if(!isNaN(di)&&!isNaN(id)){
+        const val=getDivText(el);
+        if(val!==undefined){
+          if(!S.celdas[di]) S.celdas[di]={};
+          if(!S.celdas[di][id]) S.celdas[di][id]={horario:'',nombre:''};
+          S.celdas[di][id].nombre=val.toUpperCase();
+        }
+      }
+    });
+    // Capturar inputs de horario
+    document.querySelectorAll('input.celda-horario[data-di][data-id]').forEach(el=>{
+      const di=parseInt(el.dataset.di);
+      const id=parseInt(el.dataset.id);
+      if(!isNaN(di)&&!isNaN(id)){
+        if(!S.celdas[di]) S.celdas[di]={};
+        if(!S.celdas[di][id]) S.celdas[di][id]={horario:'',nombre:''};
+        S.celdas[di][id].horario=el.value||'';
+      }
+    });
+    const snapshot = {
+      ts: new Date().toISOString(),
+      periodo: S.periodo,
+      version_id: S.version_id,
+      nombre_version: S.nombre_version,
+      objetivos: S.objetivos,
+      celdas: S.celdas,
+      empleados: S.empleados,
+      etiquetas: etiquetas,
+      gFuente, gBorde, gAncho, gAlin,
+      colWidths, rowHeights
+    };
+    localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(snapshot));
+    ultimoGuardado = new Date();
+    mostrarIndicadorOK();
+  } catch(e) {
+    console.warn('Autoguardado falló:', e);
+    const ind = document.getElementById('autoSaveIndicator');
+    if(ind){ ind.textContent='⚠️ No se pudo guardar'; ind.className=''; }
+  }
+}
+
+function mostrarIndicadorOK(){
+  const ind = document.getElementById('autoSaveIndicator');
+  if(!ind) return;
+  const h = String(ultimoGuardado.getHours()).padStart(2,'0');
+  const m = String(ultimoGuardado.getMinutes()).padStart(2,'0');
+  const s = String(ultimoGuardado.getSeconds()).padStart(2,'0');
+  ind.textContent = `✓ Guardado ${h}:${m}:${s}`;
+  ind.className = 'autosave-ok';
+}
+
+function cargarAutoguardado(){
+  try {
+    const raw = localStorage.getItem(AUTOSAVE_KEY);
+    if(!raw) return false;
+    const snap = JSON.parse(raw);
+    if(!snap || !snap.periodo || !snap.periodo.ini) return false;
+    if(!snap.celdas || Object.keys(snap.celdas).length === 0) return false;
+
+    // Restaurar silenciosamente — sin preguntar
+    S.periodo = snap.periodo;
+    S.objetivos = snap.objetivos || S.objetivos;
+    if(snap.empleados && snap.empleados.length) S.empleados = snap.empleados;
+    if(snap.version_id) S.version_id = snap.version_id;
+    if(snap.nombre_version) S.nombre_version = snap.nombre_version;
+    S.celdas = snap.celdas || {};
+    if(snap.etiquetas && snap.etiquetas.length) etiquetas = snap.etiquetas;
+    if(snap.gFuente) gFuente = snap.gFuente;
+    if(snap.gBorde) gBorde = snap.gBorde;
+    if(snap.gAncho) gAncho = snap.gAncho;
+    if(snap.gAlin) gAlin = snap.gAlin;
+    if(snap.colWidths) Object.assign(colWidths, snap.colWidths);
+    if(snap.rowHeights) Object.assign(rowHeights, snap.rowHeights);
+    S.nextId = Math.max(...(snap.objetivos||[]).map(o=>o.id||0), 12) + 1;
+
+    console.log('✓ Planilla restaurada del autoguardado:', snap.ts);
+    return true;
+  } catch(e) {
+    console.warn('Error cargando autoguardado:', e);
+    return false;
+  }
+}
+
+// Autoguardado periódico cada 30 segundos mientras la página está abierta
+setInterval(()=>{ if(S.periodo.ini) _ejecutarAutoguardado(); }, 30000);
+
+// ══════════════════════
+//  MODO FOCO — ocultar todas las barras
+// ══════════════════════
+let modoFoco=false;
+function toggleModoFoco(){
+  modoFoco=!modoFoco;
+  const infoBars=document.getElementById('infoBars');
+  const ctrlBar=document.getElementById('ctrlBar');
+  const ctrlBarShow=document.getElementById('ctrlBarShow');
+  const btn=document.getElementById('btnModoFoco');
+
+  if(modoFoco){
+    // Ocultar todo
+    if(infoBars) infoBars.classList.add('oculto');
+    if(ctrlBar) ctrlBar.classList.add('oculto');
+    if(ctrlBarShow) ctrlBarShow.classList.remove('visible'); // ocultar también el "mostrar controles"
+    if(btn){ btn.textContent='👁 Mostrar todo'; btn.style.background='rgba(255,200,50,0.25)'; }
+  } else {
+    // Mostrar todo
+    if(infoBars) infoBars.classList.remove('oculto');
+    if(ctrlBar){ ctrlBar.classList.remove('oculto'); ctrlBar.classList.remove('collapsed'); }
+    if(btn){ btn.textContent='👁 Modo foco'; btn.style.background='rgba(255,255,255,0.15)'; }
+    ctrlBarVisible=true;
+  }
+}
+
+// ══════════════════════
+//  POPUP AUSENTES HOY
+// ══════════════════════
+function mostrarAusentesHoy(){
+  // Cerrar si ya existe
+  const prev=document.getElementById('ausentesPopup');
+  if(prev){ prev.remove(); return; }
+
+  const hoy=hoyISO();
+  const ausHoy=dispData.ausencias.filter(a=>a.de<=hoy&&a.a>=hoy);
+  const dispHoy=dispData.disponibles.filter(d=>d.de<=hoy&&d.a>=hoy);
+
+  let html=`<div class="ausentes-popup" id="ausentesPopup">
+    <span class="ausentes-popup-close" onclick="document.getElementById('ausentesPopup').remove()">✕</span>
+    <h4>📅 Situación del personal hoy</h4>`;
+
+  if(ausHoy.length){
+    html+=`<div style="font-size:11px;font-weight:700;color:var(--danger);margin-bottom:4px">🔴 Ausentes (${ausHoy.length})</div>`;
+    ausHoy.forEach(a=>{
+      const hor=a.hIn&&a.hOut?` · ${a.hIn}–${a.hOut}`:'';
+      html+=`<div class="ausentes-popup-item"><b>${a.emp}</b> — ${a.tipo}${hor}${a.obs?'<br><span style="color:var(--text3)">' + a.obs + '</span>':''}</div>`;
+    });
+  } else {
+    html+=`<div style="font-size:12px;color:var(--success)">✅ Sin ausencias registradas hoy</div>`;
+  }
+
+  if(dispHoy.length){
+    html+=`<div style="font-size:11px;font-weight:700;color:var(--success);margin:8px 0 4px">🟢 Disponibles extra (${dispHoy.length})</div>`;
+    dispHoy.forEach(d=>{
+      html+=`<div class="ausentes-popup-item"><b>${d.emp}</b>${d.motivo?' — '+d.motivo:''}</div>`;
+    });
+  }
+
+  html+=`<div style="text-align:right;margin-top:10px">
+    <button class="btn bp btn-sm" onclick="showMainTab('disp');document.getElementById('ausentesPopup').remove()">Ver disponibilidad completa</button>
+  </div></div>`;
+
+  document.body.insertAdjacentHTML('beforeend',html);
+
+  // Cerrar al hacer click afuera
+  setTimeout(()=>{
+    document.addEventListener('click',function cerrar(e){
+      const popup=document.getElementById('ausentesPopup');
+      const badge=document.getElementById('ausentesBadge');
+      if(popup&&!popup.contains(e.target)&&(!badge||!badge.contains(e.target))){
+        popup.remove();
+        document.removeEventListener('click',cerrar);
+      }
+    });
+  },100);
+}
+
+// ══════════════════════
+//  SELECTOR RÁPIDO DE PLANILLAS
+// ══════════════════════
+function actualizarSelectorPlanillas(){
+  const sel=document.getElementById('selectorPlanilla');
+  if(!sel) return;
+  const hist=cargarHistorial();
+  sel.innerHTML='<option value="">— Cambiar planilla —</option>'+
+    hist.map(h=>`<option value="${h.version_id}" ${h.version_id===S.version_id?'selected':''}>
+      ${h.nombre}
+    </option>`).join('');
+}
+
+function cambiarPlanillaRapido(vid){
+  if(!vid) return;
+  const hist=cargarHistorial();
+  const i=hist.findIndex(h=>h.version_id===vid);
+  if(i<0){ alert('No se encontró esa planilla.'); return; }
+  cargarPlanilla(i);
+  setTimeout(()=>actualizarSelectorPlanillas(), 200);
+}
+
+// ══════════════════════
+//  TOGGLE BARRA CONTROLES
+// ══════════════════════
+let ctrlBarVisible=true;
+function toggleCtrlBar(){
+  const bar=document.getElementById('ctrlBar');
+  const show=document.getElementById('ctrlBarShow');
+  const btn=document.getElementById('ctrlBarToggleInner');
+  ctrlBarVisible=!ctrlBarVisible;
+  if(ctrlBarVisible){
+    bar.classList.remove('collapsed');
+    if(show) show.classList.remove('visible');
+    if(btn) btn.textContent='▲';
+  } else {
+    bar.classList.add('collapsed');
+    if(show) show.classList.add('visible');
+    if(btn) btn.textContent='▼';
+  }
+}
+
+// ══════════════════════
+//  RESIZE FILAS CON MOUSE
+// ══════════════════════
+let rowResizeState=null;
+const rowHeights={};
+
+function startRowResize(e, ri){
+  e.preventDefault();
+  const tr=e.target.closest('tr');
+  const startY=e.clientY;
+  const startH=tr.offsetHeight;
+  const resizer=e.target;
+  resizer.classList.add('resizing');
+  rowResizeState={tr,startY,startH,ri,resizer};
+  document.addEventListener('mousemove',doRowResize);
+  document.addEventListener('mouseup',stopRowResize);
+}
+function doRowResize(e){
+  if(!rowResizeState) return;
+  const diff=e.clientY-rowResizeState.startY;
+  const newH=Math.max(36,rowResizeState.startH+diff);
+  rowResizeState.tr.style.height=newH+'px';
+  // Make all cells in row have the same height
+  rowResizeState.tr.querySelectorAll('td').forEach(td=>{
+    td.style.height=newH+'px';
+  });
+  rowHeights[rowResizeState.ri]=newH;
+}
+function stopRowResize(){
+  if(rowResizeState) rowResizeState.resizer.classList.remove('resizing');
+  rowResizeState=null;
+  document.removeEventListener('mousemove',doRowResize);
+  document.removeEventListener('mouseup',stopRowResize);
+  setTimeout(autoResizeAll,0);
+}
+function aplicarRowHeights(){
+  Object.entries(rowHeights).forEach(([ri,h])=>{
+    const tr=document.querySelector(`tr[data-ri="${ri}"]`);
+    if(tr){
+      tr.style.height=h+'px';
+      tr.querySelectorAll('td').forEach(td=>td.style.height=h+'px');
+    }
+  });
+}
+
+// ══════════════════════
+//  TOGGLE PANEL LATERAL
+// ══════════════════════
+let panelVisible=true;
+function togglePanel(){
+  const left=document.getElementById('leftPanel');
+  const btn=document.getElementById('togglePanelBtn');
+  panelVisible=!panelVisible;
+  if(panelVisible){
+    left.classList.remove('collapsed');
+    btn.textContent='☰';
+    btn.title='Ocultar panel';
+  } else {
+    left.classList.add('collapsed');
+    btn.textContent='⚙️';
+    btn.title='Mostrar panel';
+  }
+}
+
+// ══════════════════════
+//  REDIMENSIONAR COLUMNAS CON MOUSE
+// ══════════════════════
+let resizeState=null;
+let colWidths={};
+
+function startResize(e, objId){
+  e.preventDefault();
+  const th=e.target.closest('th');
+  const startX=e.clientX;
+  const startW=th.offsetWidth;
+  const resizer=e.target;
+  resizer.classList.add('resizing');
+  resizeState={th,startX,startW,objId,resizer};
+  document.addEventListener('mousemove',doResize);
+  document.addEventListener('mouseup',stopResize);
+}
+function doResize(e){
+  if(!resizeState) return;
+  const diff=e.clientX-resizeState.startX;
+  const newW=Math.max(50, resizeState.startW+diff);
+  resizeState.th.style.minWidth=newW+'px';
+  resizeState.th.style.width=newW+'px';
+  // Aplicar a todas las celdas de esa columna
+  const id=resizeState.objId;
+  document.querySelectorAll(`td[data-id="${id}"], td.celda-col-${id}`).forEach(td=>{
+    td.style.minWidth=newW+'px';
+    td.style.width=newW+'px';
+  });
+  colWidths[id]=newW;
+}
+function stopResize(){
+  if(resizeState) resizeState.resizer.classList.remove('resizing');
+  resizeState=null;
+  document.removeEventListener('mousemove',doResize);
+  document.removeEventListener('mouseup',stopResize);
+}
+// Aplicar anchos guardados al re-renderizar
+function aplicarColWidths(){
+  Object.entries(colWidths).forEach(([id,w])=>{
+    const th=document.querySelector(`th[data-id="${id}"]`);
+    if(th){th.style.minWidth=w+'px';th.style.width=w+'px';}
+  });
+}
+
+// ══════════════════════
+//  FIX ALARMA CONFLICTO
+//  Solo avisa, no borra nada al aceptar
+// ══════════════════════
+function onCeldaBlurConAusencia(di,id){
+  const cell=getCell(di,id);
+  if(!cell.nombre||!cell.nombre.trim()) return;
+  const dias=getDias();
+  const conf=detectConflicts(dias);
+  const isConf=conf[`${di}-${id}`];
+
+  if(isConf){
+    const activos=S.objetivos.filter(o=>o.activo);
+    const nombresNuevos=extraerNombres(cell.nombre);
+    const chocaCon=[];
+    activos.forEach(obj=>{
+      if(obj.id===id) return;
+      const otroCell=getCell(di,obj.id);
+      if(!otroCell.nombre) return;
+      const otrosNombres=extraerNombres(otroCell.nombre);
+      nombresNuevos.forEach(na=>{
+        otrosNombres.forEach(nb=>{
+          if(na===nb) chocaCon.push(`"${na}" también está en ${obj.nombre}`);
+        });
+      });
+    });
+    if(chocaCon.length>0){
+      const unicos=[...new Set(chocaCon)];
+      const msg=`⚠️ REPETICIÓN DETECTADA:\n\n${unicos.join('\n')}\n\n• ACEPTAR → dejar igual (se marca en rojo)\n• CANCELAR → borrar lo que escribiste`;
+      const continuar=confirm(msg);
+      if(!continuar){
+        // Solo borra el campo actual, nada más
+        setCell(di,id,'nombre','');
+        const ta=document.querySelector(`textarea[data-di="${di}"][data-id="${id}"][data-campo="nombre"]`);
+        if(ta){
+          ta.value='';
+          autoResize(ta);
+          ta.className='celda-nombre vacia';
+          const td=ta.closest('td');
+          if(td) td.className='';
+        }
+        document.getElementById('conflictBanner').className='conflict-banner';
+        return;
+      }
+      // Si acepta: marcar en rojo pero NO borrar nada
+    }
+  }
+
+  // Actualizar colores
+  const ta=getNombreEl(di,id);
+  if(ta){
+    const autoNombre=calcAutoValor(S.objetivos.find(o=>o.id===id)||{tipo:'manual',personas:[]},di,dias[di],dias).nombre;
+    const valU=(cell.nombre||'').trim().toUpperCase();
+    const esManual=valU&&valU!==autoNombre;
+    ta.className='celda-nombre '+(valU?(isConf?'conflict':esManual?'manual':''):'vacia');
+    const td=ta.closest('td');
+    if(td) td.className=isConf?'es-conflict':valU?'tiene-dato':'';
+    // Sync display text
+    if(valU) setDivText(ta, cell.nombre||'');
+    else setDivText(ta,'');
+  }
+  document.getElementById('conflictBanner').className='conflict-banner'+(Object.keys(conf).length>0?' visible':'');
+  chequearAusenciaEnCelda(getNombreEl(di,id),di,dias);
+  colorearEtiquetas();
+}
+// Sobrescribir onCeldaBlur con la versión corregida
+onCeldaBlur=onCeldaBlurConAusencia;
+
+// ══ PATCH: integrar ausencias en grilla ══
+function chequearTodasAusencias(){
+  const dias=getDias();
+  document.querySelectorAll('div.celda-nombre').forEach(el=>{
+    const di=parseInt(el.dataset.di);
+    if(!isNaN(di)) chequearAusenciaEnCelda(el,di,dias);
+  });
+}
+
+// Sobrescribir renderGrilla globalmente para incluir chequeo
+const _baseRG=renderGrilla;
+renderGrilla=function(){
+  _baseRG();
+  setTimeout(chequearTodasAusencias,60);
+};
+
+// Sobrescribir onCeldaBlur para incluir chequeo
+// onCeldaBlur integrated above
+
+// Cargar disponibilidad LOCAL primero (rápido, mientras se conecta a Sheets)
+cargarDisp();
+poblarSelDisp();
+actualizarBadge();
+
+// init() es async y espera la carga completa desde Sheets si está conectado
+init().then(()=>{
+  poblarSelDisp();
+  actualizarBadge();
+  actualizarSelectorPlanillas();
+  console.log('✓ Inicialización completa');
+});
+
+// Actualizar badge cada minuto por si cambia el día
+setInterval(actualizarBadge, 60000);
+
+// Guardar al cerrar la pestaña o apagar
+window.addEventListener('beforeunload', function(){
+  if(S.periodo.ini) _ejecutarAutoguardado();
+  guardarDisp_();
+  // Sync final a Sheets (best-effort, puede no completarse si se cierra rápido)
+  if(SHEETS_URL && S.periodo.ini) syncPlanillaSheets();
+  if(SHEETS_URL) syncDispSheets();
+});
+</script>
+
+<!-- MODAL AUSENCIA -->
+<div class="moverlay" id="mAus">
+<div class="modal">
+  <div class="mtitle" id="mAusTitle">Nueva Ausencia</div>
+  <div class="frow" style="margin-bottom:10px">
+    <div class="fg2"><label>Empleado</label><select id="ausEmp"></select></div>
+    <div class="fg"><label>Tipo</label>
+      <select id="ausTipo">
+        <option value="Licencia">Licencia</option>
+        <option value="Vacaciones">Vacaciones</option>
+        <option value="Enfermedad">Enfermedad/Médico</option>
+        <option value="Franco compensatorio">Franco compensatorio</option>
+        <option value="Capacitación">Capacitación</option>
+        <option value="Otro">Otro</option>
+      </select>
+    </div>
+  </div>
+  <div class="frow" style="margin-bottom:10px">
+    <div class="fg"><label>Desde</label><input type="date" id="ausDe"></div>
+    <div class="fg"><label>Hasta</label><input type="date" id="ausA"></div>
+  </div>
+  <div class="frow" style="margin-bottom:10px">
+    <div class="fg"><label>Hora desde (opcional)</label><input type="time" id="ausHin"></div>
+    <div class="fg"><label>Hora hasta (opcional)</label><input type="time" id="ausHout"></div>
+  </div>
+  <div class="fg" style="margin-bottom:10px">
+    <label>Observaciones</label>
+    <input type="text" id="ausObs" placeholder="Detalle opcional...">
+  </div>
+  <div class="mactions">
+    <button class="btn bg_" onclick="cerrarM('mAus')">Cancelar</button>
+    <button class="btn bd" onclick="guardarAus()">Guardar ausencia</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL DISPONIBLE EXTRA -->
+<div class="moverlay" id="mDisp">
+<div class="modal">
+  <div class="mtitle" id="mDispTitle">Nueva Disponibilidad Extra</div>
+  <div class="frow" style="margin-bottom:10px">
+    <div class="fg2"><label>Empleado</label><select id="dispEmp"></select></div>
+  </div>
+  <div class="frow" style="margin-bottom:10px">
+    <div class="fg"><label>Desde</label><input type="date" id="dispDe"></div>
+    <div class="fg"><label>Hasta</label><input type="date" id="dispA"></div>
+  </div>
+  <div class="frow" style="margin-bottom:10px">
+    <div class="fg"><label>Hora desde (opcional)</label><input type="time" id="dispHin"></div>
+    <div class="fg"><label>Hora hasta (opcional)</label><input type="time" id="dispHout"></div>
+  </div>
+  <div class="fg" style="margin-bottom:10px">
+    <label>Motivo / Nota</label>
+    <input type="text" id="dispMotivo" placeholder="Ej: Disponible para cubrir turno extra...">
+  </div>
+  <div class="mactions">
+    <button class="btn bg_" onclick="cerrarM('mDisp')">Cancelar</button>
+    <button class="btn bs" onclick="guardarDisp()">Guardar disponibilidad</button>
+  </div>
+</div>
+</div>
+</body>
+</html>
